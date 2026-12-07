@@ -16,7 +16,7 @@ export default function Spell({ profile, state, persist, onClose }) {
   const [only, setOnly] = useState(null);
   const [round, setRound] = useState(0);
   // Fetch the natural voice for this week's words ahead of time, so every 🔊 plays at once.
-  useEffect(() => { if (list) warm(["Yes!", "You got it this time!", ...list.words.flatMap((x) => [`${x.w}.`, sayText(x), x.s])]); }, [list?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (list) warm(["Yes!", "You got it this time!", ...list.words.flatMap((x) => [`${x.w}.`, sayText(x), x.s, x.d].filter(Boolean))]); }, [list?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (m, words) => { setOnly(words || null); setRound((r) => r + 1); setMode(m); };
   if (!list || !list.words.length) return (
     <div className="card center"><h1 className="title">Spelling</h1><p className="sub">No words yet. A grown-up can add this week's list in 👪 Grown-ups → Spelling.</p><button className="primary big" onClick={onClose}>Back</button></div>
@@ -80,6 +80,7 @@ function AudioRow({ x }) {
       <button className="ghost" onClick={() => sayWord(x)}>🔊 Hear it</button>
       <button className="ghost" onClick={() => say(`${x.w}.`, true)}>🐢 Slow</button>
       {x.s && <button className="ghost" onClick={() => say(x.s)}>💬 Sentence</button>}
+      {x.d && <button className="ghost" onClick={() => say(x.d)}>📖 Meaning</button>}
     </div>
   );
 }
@@ -103,6 +104,7 @@ function Learn({ words, onDone }) {
       {stage === "look" && <>
         <p className="sp-kicker">👀 Look and say it</p>
         <div className="sp-word">{x.w}</div>
+        {x.d && <p className="sp-def">📖 {x.d}</p>}
         {x.tip && <div className="sp-tip">💡 {x.tip}</div>}
         {x.s && <p className="sub center">“{x.s}”</p>}
         <AudioRow x={x} />

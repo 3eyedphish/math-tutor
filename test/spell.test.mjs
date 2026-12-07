@@ -1,10 +1,32 @@
 // Spelling engine: list parsing, checking, letter diff, spaced repetition.
 import assert from "node:assert/strict";
-import { SEED_LIST, ensureSpell, activeList, parseList, listToText, saveList, check, diffLetters, record, practiceOrder, requeue, wordRec, listProgress } from "../src/spell/engine.js";
+import { SEED_LIST, UNIT5_LIST, storyFits as fits, ensureSpell, activeList, parseList, listToText, saveList, check, diffLetters, record, practiceOrder, requeue, wordRec, listProgress } from "../src/spell/engine.js";
 
 const st = {};
 ensureSpell(st);
-assert.equal(activeList(st).id, "2026-u4");
+assert.equal(activeList(st).id, "2026-u5", "a new profile starts on this week's list");
+assert.equal(st.spell.lists.length, 2);
+assert.deepEqual(UNIT5_LIST.words.map((x) => x.w), ["explorer", "settlement", "chronometer", "route", "empire", "encounter", "height", "thrown", "dough", "mild"]);
+for (const x of UNIT5_LIST.words) { assert.ok(x.s.toLowerCase().includes(x.w.toLowerCase()), `sentence uses ${x.w}`); assert.ok(x.tip && x.d); }
+assert.ok(fits(UNIT5_LIST.story, UNIT5_LIST), "Unit 5 story has a blank for every word");
+assert.deepEqual(parseList(listToText(UNIT5_LIST)), UNIT5_LIST.words, "meaning survives Grown-ups edit");
+
+// A save from before Unit 5 gets it once, as the active list; switching back to Unit 4 sticks.
+const old = { spell: { lists: [{ ...SEED_LIST }], activeId: "2026-u4", words: { ghost: { box: 2 } }, log: [] } };
+assert.equal(activeList(old).id, "2026-u5");
+assert.equal(old.spell.words.ghost.box, 2);
+old.spell.activeId = "2026-u4";
+assert.equal(activeList(old).id, "2026-u4");
+assert.equal(old.spell.lists.length, 2);
+// Typed in by hand already? Don't add a second Unit 5.
+const typed = { spell: { lists: [{ ...SEED_LIST }, { id: "l1", title: "Unit 5 ", words: [{ w: "dough", s: "", tip: "" }] }], activeId: "l1", words: {}, log: [] } };
+assert.equal(activeList(typed).id, "l1");
+assert.equal(typed.spell.lists.length, 2);
+// An edit drops the story; ensureSpell puts it back.
+const ed = {}; ensureSpell(ed);
+saveList(ed, { id: "2026-u5", title: "Unit 5", testDate: "2026-12-11", words: parseList(listToText(UNIT5_LIST)) });
+assert.equal(activeList(ed).story, UNIT5_LIST.story);
+st.spell.activeId = "2026-u4";
 assert.deepEqual(SEED_LIST.words.map((x) => x.w), ["Thanksgiving", "knowledge", "colonialism", "fasten", "hustle", "ghost", "navigation", "monarchy", "companies", "merchant", "conquistador", "astrolabe"]);
 for (const x of SEED_LIST.words) { assert.ok(x.s.toLowerCase().includes(x.w.toLowerCase()), `sentence uses ${x.w}`); assert.ok(x.tip); }
 
@@ -48,7 +70,7 @@ assert.deepEqual(requeue([{ w: "a" }], { w: "x" }).map((x) => x.w), ["a", "x"]);
 saveList(st, { title: "Unit 5", testDate: "2026-11-27", words: parseList("ghost\nharbor") });
 assert.equal(activeList(st).title, "Unit 5");
 assert.equal(wordRec(st, "ghost").box, 2);
-assert.equal(st.spell.lists.length, 2);
+assert.equal(st.spell.lists.length, 3);
 
 // Writing: finding list words in her writing, near misses, sentence tips, blank stories.
 import { findWords, sentenceTips, parseStory, storyFits, sentenceStory } from "../src/spell/engine.js";
