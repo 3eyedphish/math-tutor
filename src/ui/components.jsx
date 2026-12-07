@@ -202,7 +202,7 @@ function AreaModel({ rows, cols, cells = [] }) {
       {rows.map((r, i) => cols.map((c, j) => (
         <g key={`${i}-${j}`}>
           <rect x={xs[j]} y={ys[i]} width={cw(c)} height={rh(r)} className={(i + j) % 2 ? "as-b" : "as-a"} stroke="var(--ink)" strokeWidth="2" />
-          <text x={xs[j] + cw(c) / 2} y={ys[i] + rh(r) / 2 + 6} textAnchor="middle" className="rect-label">{cells[i]?.[j] == null ? "?" : Number(cells[i][j]).toLocaleString("en-US")}</text>
+          <text x={xs[j] + cw(c) / 2} y={ys[i] + rh(r) / 2 + 6} textAnchor="middle" className="rect-label">{cells[i]?.[j] == null ? "?" : typeof cells[i][j] === "string" ? cells[i][j] : Number(cells[i][j]).toLocaleString("en-US")}</text>
         </g>
       )))}
       {cols.map((c, j) => <text key={`c${j}`} x={xs[j] + cw(c) / 2} y="-8" textAnchor="middle" className="rect-label">{c}</text>)}
