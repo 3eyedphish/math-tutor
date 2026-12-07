@@ -27,8 +27,31 @@ export const SEED_LIST = {
   story: "On the day after [[Thanksgiving]], Mia found an old map in her grandpa's attic. It showed a ship from long ago, when a [[monarchy]] in Spain sent explorers across the sea. Mia wanted [[knowledge]] about the ship, so she read every book she could find. She learned that a [[conquistador]] named Diego sailed on it, and that trading [[companies]] paid for the trip. A [[merchant]] on board kept a diary about the stars. The sailors used an [[astrolabe]] for [[navigation]]. Mia also read about [[colonialism]], and how it hurt the people who already lived in the Americas. That night, Mia had to [[hustle]] to finish reading before bed. She was about to [[fasten]] the old box shut when the diary flew open. Was it a [[ghost]]? No, it was just Grandpa, laughing at the door!",
 };
 
+// Unit 5 (test Friday 2026-12-11), typed from Stella's sheet. d = the meaning from the sheet.
+export const UNIT5_LIST = {
+  id: "2026-u5",
+  title: "Unit 5",
+  testDate: "2026-12-11",
+  words: [
+    { w: "explorer", s: "The explorer sailed across the ocean to find a new land.", tip: "explore + r. ex-plor-er ends in er, like a person who does something.", d: "A person who travels to learn about new places." },
+    { w: "settlement", s: "The settlers built a small settlement near the river.", tip: "settle + ment. Double t in the middle: set-tle-ment.", d: "A small community of people who move to live in a new place." },
+    { w: "chronometer", s: "The captain checked the chronometer to know the exact time at sea.", tip: "chrono (time) + meter (measure). The k sound is spelled ch: chron-om-e-ter.", d: "A clock or watch made to keep very exact time, even when it gets hot, cold, or bumpy." },
+    { w: "route", s: "We took the shortest route to Grandma's house.", tip: "Sounds like root, but spelled r-o-u-t-e, with ou in the middle and a silent e at the end.", d: "A path taken to travel somewhere." },
+    { w: "empire", s: "The Roman Empire ruled many lands long ago.", tip: "em + pire. It ends with a silent e: em-pire.", d: "A group of lands or countries ruled by one leader or government." },
+    { w: "encounter", s: "On our hike, we had a surprise encounter with a deer.", tip: "en + counter. Just like the kitchen counter with en in front.", d: "To meet someone or something, sometimes by surprise." },
+    { w: "height", s: "The nurse measured my height against the wall.", tip: "It has e-i-g-h, like eight, but ends in t: h + eight = height. No h at the end!", d: "How tall something is." },
+    { w: "thrown", s: "The ball was thrown all the way across the field.", tip: "throw + n. It sounds like throne, but it ends in own, like grown.", d: "Sent through the air by someone (past tense of throw)." },
+    { w: "dough", s: "We rolled out the cookie dough on the table.", tip: "The ough says oh, like in though. The g and h are silent.", d: "A soft, thick mixture used to make bread, cookies, or pastries." },
+    { w: "mild", s: "The salsa was mild, so it was not too spicy.", tip: "m + ild, like wild and child. The i says its name.", d: "Not strong or harsh; gentle." },
+  ],
+  story: "Captain Rosa was a brave [[explorer]]. Before her ship left port, she set her [[chronometer]] so she would always know the exact time at sea. She studied the map and picked the safest [[route]] across the ocean. The weather was [[mild]] for the first week, with soft winds and calm waves. Then one morning, the crew had an [[encounter]] with a giant whale! It rose to the [[height]] of the ship's mast and splashed back down. Water was [[thrown]] all over the deck, and everyone laughed. At last they reached a small [[settlement]] on an island far from any [[empire]]. The people there welcomed the sailors and shared warm bread made from fresh [[dough]].",
+};
+// Lists built into the app, oldest first. The newest is this week's list.
+export const BUILTIN_LISTS = [SEED_LIST, UNIT5_LIST];
+const copyList = (l) => ({ ...l, words: l.words.map((x) => ({ ...x })) });
+
 export function freshSpell() {
-  return { lists: [SEED_LIST], activeId: SEED_LIST.id, words: {}, log: [] };
+  return { lists: BUILTIN_LISTS.map(copyList), activeId: UNIT5_LIST.id, seeded: BUILTIN_LISTS.map((l) => l.id), words: {}, log: [] };
 }
 export function ensureSpell(st) {
   if (!st.spell) st.spell = freshSpell();
@@ -37,6 +60,19 @@ export function ensureSpell(st) {
   if (!sp.lists.length) { sp.lists.push(SEED_LIST); sp.activeId = SEED_LIST.id; }
   // Lists saved before the Unit 4 story existed get it now (replacing a stand-in story).
   for (const l of sp.lists) if (l.id === SEED_LIST.id && l.story !== SEED_LIST.story) l.story = SEED_LIST.story;
+  // Saving an edit drops the story; built-in lists get theirs back.
+  for (const l of sp.lists) { const b = BUILTIN_LISTS.find((x) => x.id === l.id); if (b && !l.story) l.story = b.story; }
+  // A built-in list added in an update shows up once, as this week's list. After that the grown-ups are in charge
+  // of it (edits, switching lists). Saves from before "seeded" existed only had Unit 4.
+  sp.seeded ||= [SEED_LIST.id];
+  for (const b of BUILTIN_LISTS) {
+    if (sp.seeded.includes(b.id)) continue;
+    sp.seeded.push(b.id);
+    // Skip it if a grown-up already typed this list in by hand.
+    if (sp.lists.find((l) => l.id === b.id || l.title.trim().toLowerCase() === b.title.toLowerCase())) continue;
+    sp.lists.push(copyList(b));
+    sp.activeId = b.id;
+  }
   if (!sp.lists.find((l) => l.id === sp.activeId)) sp.activeId = sp.lists[sp.lists.length - 1].id;
   return sp;
 }
@@ -47,7 +83,7 @@ export function wordRec(st, w) {
   return (sp.words[key(w)] ||= { box: 0, due: 0, right: 0, wrong: 0, seen: 0, misses: [] });
 }
 
-// "word | sentence | tip" per line, or just "word". Commas or extra spaces are fine too.
+// "word | sentence | tip | meaning" per line, or just "word". Commas or extra spaces are fine too.
 export function parseList(text) {
   const out = []; const seen = new Set();
   for (const raw of String(text).split(/\n/)) {
@@ -55,16 +91,20 @@ export function parseList(text) {
     if (!line) continue;
     const parts = line.includes("|") ? line.split("|").map((x) => x.trim()) : null;
     const items = parts ? [parts] : line.split(/[,;\t]+/).map((x) => [x.trim()]);
-    for (const [w0, s, tip] of items) {
+    for (const [w0, s, tip, d] of items) {
       const w = (w0 || "").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
       if (!w || !/[a-z]/i.test(w) || seen.has(key(w))) continue;
       seen.add(key(w));
-      out.push({ w, s: s || "", tip: tip || "" });
+      out.push(d ? { w, s: s || "", tip: tip || "", d } : { w, s: s || "", tip: tip || "" });
     }
   }
   return out;
 }
-export const listToText = (list) => list.words.map((x) => [x.w, x.s, x.tip].filter((v, i) => v || i === 0).join(" | ")).join("\n");
+export const listToText = (list) => list.words.map((x) => {
+  const cols = [x.w, x.s || "", x.tip || "", x.d || ""];
+  while (cols.length > 1 && !cols[cols.length - 1]) cols.pop();
+  return cols.join(" | ");
+}).join("\n");
 
 // Add (or replace, when the id is the same) a list and make it the active one.
 export function saveList(st, { id, title, testDate, words }) {

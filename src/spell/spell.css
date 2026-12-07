@@ -64,3 +64,5 @@
 .sp, .sp input, .sp textarea, .sp button, .sp select,
 .sp-serif, .sp-serif input, .sp-serif textarea, .sp-serif table { font-family: var(--spell-font); }
 .sp .sp-input, .sp .sp-write, .sp .sp-story, .sp .sp-chip, .sp .sp-word { font-variant-ligatures: none; }
+
+.sp-def { text-align: center; font-size: 1.05rem; margin: 0.4rem 0; opacity: 0.85; }
