@@ -1,0 +1,195 @@
+// Classroom board: whole-class multiplication facts (0–12) on a touch smartboard.
+// Pure logic only (decks, tricks, race scoring, patterns), so it can be tested in Node.
+// Nothing here knows about students: no names, no profiles, no saving of answers.
+
+export const ALL_TABLES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const MULTIPLIERS = ALL_TABLES;
+
+export const DEFAULT_SETTINGS = {
+  tables: [6, 7, 8, 9], // which tables the class is working on
+  mode: "mult",          // mult | missing | div | mix
+  order: "mixed",        // mixed | ordered
+  pace: 5,               // seconds of think time before the answer shows (0 = teacher reveals)
+  count: 20,             // cards per round (0 = every fact in the tables)
+  trick: true,           // show the trick with the answer
+  picture: true,         // show the picture with the answer
+};
+
+export const PRESETS = [
+  { id: "all", label: "All 0–12", tables: ALL_TABLES },
+  { id: "easy", label: "0, 1, 2, 5, 10", tables: [0, 1, 2, 5, 10] },
+  { id: "dbl", label: "2, 4, 8 (doubles)", tables: [2, 4, 8] },
+  { id: "369", label: "3, 6, 9", tables: [3, 6, 9] },
+  { id: "hard", label: "6, 7, 8, 9", tables: [6, 7, 8, 9] },
+  { id: "big", label: "11 & 12", tables: [11, 12] },
+  { id: "sq", label: "Squares", tables: [], squares: true },
+];
+
+// A tiny seeded random, so tests (and a replayed round) are repeatable.
+export function makeRng(seed = Date.now()) {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+const shuffle = (arr, rng) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+export function cleanSettings(s) {
+  const out = { ...DEFAULT_SETTINGS, ...(s || {}) };
+  out.tables = [...new Set((Array.isArray(out.tables) ? out.tables : []).map(Number).filter((t) => ALL_TABLES.includes(t)))].sort((a, b) => a - b);
+  if (!out.tables.length && !out.squares) out.tables = [...DEFAULT_SETTINGS.tables];
+  if (!["mult", "missing", "div", "mix"].includes(out.mode)) out.mode = "mult";
+  if (!["mixed", "ordered"].includes(out.order)) out.order = "mixed";
+  out.pace = [0, 3, 5, 8, 12].includes(Number(out.pace)) ? Number(out.pace) : 5;
+  out.count = [0, 10, 20, 30].includes(Number(out.count)) ? Number(out.count) : 20;
+  out.trick = out.trick !== false; out.picture = out.picture !== false;
+  out.squares = !!out.squares;
+  return out;
+}
+
+// Every fact in the chosen tables: [table, multiplier].
+export function factsFor(settings) {
+  const s = cleanSettings(settings);
+  if (s.squares) return MULTIPLIERS.filter((n) => n >= 1).map((n) => [n, n]);
+  return s.tables.flatMap((t) => MULTIPLIERS.map((m) => [t, m]));
+}
+
+// One card on the board. kind: mult (7 × 8), missing (7 × ? = 56), div (56 ÷ 7).
+export function makeCard(a, b, kind) {
+  const p = a * b;
+  // Missing factor and division need a non-zero divisor, or the answer isn't one number.
+  if ((kind === "missing" || kind === "div") && a === 0) kind = "mult";
+  if (kind === "missing") return { a, b, p, kind, parts: [String(a), "×", "?", "=", String(p)], answer: b, say: `${a} times what is ${p}?`, full: `${a} × ${b} = ${p}` };
+  if (kind === "div") return { a, b, p, kind, parts: [String(p), "÷", String(a)], answer: b, say: `${p} divided by ${a}`, full: `${p} ÷ ${a} = ${b}` };
+  return { a, b, p, kind: "mult", parts: [String(a), "×", String(b)], answer: p, say: `${a} times ${b}`, full: `${a} × ${b} = ${p}` };
+}
+
+// A round of cards. Mixed order turns about half the facts around (8 × 7 as well as 7 × 8)
+// and keeps the same fact from showing twice in a row.
+export function buildDeck(settings, rng = makeRng()) {
+  const s = cleanSettings(settings);
+  let facts = factsFor(s);
+  if (s.order === "mixed") {
+    facts = shuffle(facts, rng).map(([a, b]) => (rng() < 0.5 && a !== b && b !== 0 ? [b, a] : [a, b]));
+    for (let i = 1; i < facts.length; i++) {
+      if (sameFact(facts[i], facts[i - 1])) { const j = (i + 1) % facts.length; [facts[i], facts[j]] = [facts[j], facts[i]]; }
+    }
+  }
+  let n = s.count || facts.length;
+  // Short tables (like the squares) repeat to fill the round in mixed order.
+  while (s.order === "mixed" && facts.length < n) facts = [...facts, ...shuffle(facts, rng)];
+  facts = facts.slice(0, n);
+  const kinds = ["mult", "missing", "div"];
+  return facts.map(([a, b]) => makeCard(a, b, s.mode === "mix" ? kinds[Math.floor(rng() * 3)] : s.mode));
+}
+export const sameFact = (x, y) => (x[0] === y[0] && x[1] === y[1]) || (x[0] === y[1] && x[1] === y[0]);
+
+// A random next card for games that never run out (race, beat the clock).
+export function nextCard(settings, rng, last) {
+  const s = cleanSettings(settings);
+  const facts = factsFor(s);
+  for (let i = 0; i < 8; i++) {
+    let [a, b] = facts[Math.floor(rng() * facts.length)];
+    if (rng() < 0.5 && b !== 0) [a, b] = [b, a];
+    if (last && sameFact([a, b], [last.a, last.b])) continue;
+    const kind = s.mode === "mix" ? ["mult", "missing", "div"][Math.floor(rng() * 3)] : s.mode;
+    return makeCard(a, b, kind);
+  }
+  const [a, b] = facts[0];
+  return makeCard(a, b, s.mode === "mix" ? "mult" : s.mode);
+}
+
+// ── Tricks ──────────────────────────────────────────────────────────────────
+// The best way to build one fact from easier ones, with a picture that shows why.
+// pic: { rows, cols, split } — an array, split into the two easy parts where there is one.
+export function trick(a, b) {
+  const p = a * b;
+  if (a === 0 || b === 0) return { name: "Zero", line: `Any number of zeros, or zero groups, is 0.`, steps: [`${a} × ${b} = 0`], pic: null };
+  if (a === 1 || b === 1) { const n = a === 1 ? b : a; return { name: "One", line: `One group of ${n} is just ${n}.`, steps: [`1 × ${n} = ${n}`], pic: { rows: 1, cols: n } }; }
+  if (a === b) {
+    if (a === 5) return { name: "Square", line: `5 × 5 is a 5 by 5 square: 25.`, steps: [`5 × 5 = 25`], pic: { rows: 5, cols: 5, square: true } };
+    return { name: "Square", line: `${a} × ${a} is a perfect square, ${a} on each side.`, steps: [`(${a - 1}) × (${a - 1}) = ${(a - 1) ** 2}`, `Add ${a - 1} + ${a} = ${2 * a - 1}, the next odd number`, `${(a - 1) ** 2} + ${2 * a - 1} = ${p}`], pic: { rows: a, cols: a, square: true } };
+  }
+  if (Math.abs(a - b) === 2 && Math.min(a, b) >= 3 && ![5, 10, 11].includes(a) && ![5, 10, 11].includes(b)) {
+    const n = (a + b) / 2;
+    return { name: "Near square", line: `${a} × ${b} is one less than ${n} × ${n}.`, steps: [`${n} × ${n} = ${n * n}`, `${n * n} − 1 = ${p}`], pic: { rows: Math.min(a, b), cols: Math.max(a, b) } };
+  }
+  // Teach with the table that has the neatest trick.
+  const order = [10, 11, 9, 5, 2, 4, 12, 6, 8, 3, 7];
+  const t = order.find((k) => k === a || k === b);
+  const n = t === a ? b : a;
+  const pic = (split) => ({ rows: n, cols: t, split });
+  switch (t) {
+    case 10: return { name: "Tens", line: `${n} tens make ${p}. Put a 0 on the end.`, steps: [`${n} tens = ${p}`], pic: pic() };
+    case 11: return n <= 9
+      ? { name: "Elevens", line: `11 × ${n}: write ${n} twice → ${p}.`, steps: [`10 × ${n} = ${10 * n}`, `${10 * n} + ${n} = ${p}`], pic: pic(10) }
+      : { name: "Elevens", line: `11 × ${n} = 10 × ${n} + ${n}.`, steps: [`10 × ${n} = ${10 * n}`, `${10 * n} + ${n} = ${p}`], pic: pic(10) };
+    case 9: return { name: "Nines", line: `9 × ${n} is one ${n} less than 10 × ${n}.${n <= 10 ? ` Digits add to 9.` : ""}`, steps: [`10 × ${n} = ${10 * n}`, `${10 * n} − ${n} = ${p}`], pic: pic() };
+    case 5: return { name: "Fives", line: `5 × ${n} is half of 10 × ${n}.`, steps: [`10 × ${n} = ${10 * n}`, `Half of ${10 * n} = ${p}`], pic: pic() };
+    case 2: return { name: "Doubles", line: `2 × ${n} is double ${n}.`, steps: [`${n} + ${n} = ${p}`], pic: { rows: 2, cols: n } };
+    case 4: return { name: "Double double", line: `4 × ${n}: double ${n}, then double again.`, steps: [`Double ${n} = ${2 * n}`, `Double ${2 * n} = ${p}`], pic: pic(2) };
+    case 12: return { name: "Twelves", line: `12 × ${n} = 10 × ${n} + 2 × ${n}.`, steps: [`10 × ${n} = ${10 * n}`, `2 × ${n} = ${2 * n}`, `${10 * n} + ${2 * n} = ${p}`], pic: pic(10) };
+    case 6: return n % 2 === 0 && n <= 8
+      ? { name: "Even sixes", line: `6 × an even number ends in that number: 6 × ${n} = ${p}.`, steps: [`Ones digit: ${n}`, `Tens digit: half of ${n} = ${n / 2}`, `${p}`], pic: pic(5) }
+      : { name: "Sixes", line: `6 × ${n} = 5 × ${n} + one more ${n}.`, steps: [`5 × ${n} = ${5 * n}`, `${5 * n} + ${n} = ${p}`], pic: pic(5) };
+    case 8: return { name: "Double ×3", line: `8 × ${n}: double, double, double.`, steps: [`Double ${n} = ${2 * n}`, `Double ${2 * n} = ${4 * n}`, `Double ${4 * n} = ${p}`], pic: pic(4) };
+    case 3: return { name: "Threes", line: `3 × ${n} is double ${n} plus one more ${n}.`, steps: [`Double ${n} = ${2 * n}`, `${2 * n} + ${n} = ${p}`], pic: pic(2) };
+    default: return { name: "Sevens", line: `7 × ${n} = 5 × ${n} + 2 × ${n}.`, steps: [`5 × ${n} = ${5 * n}`, `2 × ${n} = ${2 * n}`, `${5 * n} + ${2 * n} = ${p}`], pic: pic(5) };
+  }
+}
+
+// ── Team race (tug of war) ──────────────────────────────────────────────────
+// Each right answer pulls the rope one step toward that team. First to pull it
+// to their end wins; when the timer runs out, whoever has the rope on their side wins.
+export function newRace(goal = 8) { return { goal, rope: 0, score: [0, 0], winner: null }; }
+export function racePull(race, team, correct) {
+  if (race.winner !== null || !correct) return race;
+  const score = race.score.map((s, i) => (i === team ? s + 1 : s));
+  const rope = race.rope + (team === 0 ? -1 : 1);
+  const winner = Math.abs(rope) >= race.goal ? team : null;
+  return { ...race, score, rope, winner };
+}
+export function raceTimeUp(race) {
+  if (race.winner !== null) return race;
+  return { ...race, winner: race.rope === 0 ? "tie" : race.rope < 0 ? 0 : 1 };
+}
+
+// What a team has typed so far (no leading zeros, at most 3 digits).
+export function typeKey(v, k) {
+  if (k === "⌫") return v.slice(0, -1);
+  if (!/^\d$/.test(k)) return v;
+  if (v === "0") return k;
+  return v.length >= 3 ? v : v + k;
+}
+
+// ── Patterns ────────────────────────────────────────────────────────────────
+// Last digits of n × 0, n × 1, … n × 10: drawn around a circle of 0–9 they make a shape.
+export function lastDigitPath(n) { return Array.from({ length: 11 }, (_, k) => (n * k) % 10); }
+// How many corners the shape has before it repeats.
+export function circleCorners(n) {
+  const seen = new Set(); let k = 0;
+  while (!seen.has((n * k) % 10)) { seen.add((n * k) % 10); k++; }
+  return seen.size;
+}
+
+// 9s finger trick: fold finger n. Fingers left of it are tens, right of it are ones.
+export const nineFingers = (n) => ({ tens: n - 1, ones: 10 - n, product: 9 * n });
+
+// Facts left to learn once some tables are known, counting 7 × 8 and 8 × 7 as one fact.
+export function factsLeft(known, tables = ALL_TABLES) {
+  let n = 0;
+  for (const a of tables) for (const b of tables) if (a <= b && !known.includes(a) && !known.includes(b)) n++;
+  return n;
+}
+export const uniqueFacts = (tables = ALL_TABLES) => factsLeft([], tables);
+
+// Squares grow by odd numbers: n × n = 1 + 3 + 5 + … (n odd numbers).
+export const oddLayers = (n) => Array.from({ length: n }, (_, i) => 2 * i + 1);
+
+// 11 × a two-digit number: split the digits and put their sum in the middle (carry if it's 10+).
+export function elevenTwoDigit(n) {
+  const t = Math.floor(n / 10), o = n % 10, mid = t + o;
+  return { t, o, mid, carry: mid >= 10, product: 11 * n };
+}

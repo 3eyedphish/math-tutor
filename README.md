@@ -96,6 +96,20 @@ A separate mode (home screen → **🏋️ Math Gym**) for making fact relations
 
 Misses come back a few reps later in the same workout, then again in later workouts until fixed. The muscle map on the gym screen shows every fact from 2 × 2 to 12 × 12. Gym results use the same learning record as adventures (mistakes, heat map, history), but sprints don't move the adventure's Times Tables level. The three gym skills are **Off** for adventures by default (Grown-ups → Skills to mix them in). Grown-ups → Times tables has the speed goal, the extra-practice tables, and how many facts in each table are strong.
 
+## 🏫 Classroom board (`/class/`)
+
+A separate page for a classroom touch smartboard, built for Stella's teacher to run multiplication facts 0–12 with the whole class. It is its own bundle (`src/class/`, built to `dist/class/index.html`): no profiles, no `/api` calls, no AI, and nothing the class answers is saved. Only the teacher's settings and the class's best Beat-the-Clock score stay in that browser's local storage.
+
+- **⚡ Flash Facts**: one huge fact; think-time ring (3/5/8/12 s or teacher taps), then the answer pops in with its trick and a picture. "🤔 Tricky" brings a fact back three cards later and lists it at the end. Space / Enter / → (or a presentation clicker) reveal and advance; T marks tricky.
+- **🪢 Team Tug of War**: the board splits in two, each team with its own keypad (multi-touch), the same facts in the same order. Every right answer pulls the rope one step; first to the goal, or whoever has the rope when time runs out, wins.
+- **⏱️ Beat the Clock**: 30/60/90 s, the class against the timer.
+- **🪄 Number Tricks**: 9s on your fingers, the nines pattern, 11s (including 11 × two-digit numbers), 5s as half of 10s, double-double-double, 12s = 10s + 2s, even sixes, squares growing by odd numbers, near squares ((n−1)(n+1) = n² − 1, animated), and star circles (last digits of a table joined around 0–9). Each has an "Ask the class" question with a hidden answer.
+- **🔷 See It**: an array you can resize, turn (commutative), split by tapping between columns (distributive) and skip-count down the side.
+- **🔢 Times Grid**: tap a product to light its rectangle and outline its turn-around twin, fold on the squares diagonal, hide answers, and cross off known tables to count the facts left (91 unique facts; 28 once 0, 1, 2, 5, 10, 11 are known).
+- **⚙️ Facts** (teacher controls): any mix of tables 0–12 or presets, question type (×, missing factor, ÷, mixed), order, think time, round length, and whether to show the trick and picture.
+
+**Letting the teacher in without a login.** Access protects the whole hostname, so add a second Access application for just this path: Zero Trust → Access → Applications → Add → Self-hosted, domain `mathtutor.friedmann.vip`, path `class`, one policy with Action **Bypass**, Include **Everyone**. The more specific path wins, so `/class/` opens for anyone while the family app and `/api` stay behind the email code. The page is one self-contained file, so if a school web filter blocks the domain, the same `dist/class/index.html` also runs opened straight from a USB stick or a school drive.
+
 ## Grown-ups screen
 
 - **Her class has finished through**: the enVision Grade 4 unit her class has reached (Units 1–16, in school order). Skills from later units stay off until you move it forward.
