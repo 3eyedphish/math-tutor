@@ -27,6 +27,20 @@ cpSync(join(root, "public/icons"), join(out, "icons"), { recursive: true });
 // each one once it has played, so the whole set never has to download at once.
 cpSync(join(root, "public/voice"), join(out, "voice"), { recursive: true });
 
+// Classroom board: its own self-contained page at /class/ (no sign-in, no API, no family data).
+// The same file also works opened straight from a USB stick or a school drive.
+const cres = await build({
+  entryPoints: [join(root, "src/class/main.jsx")],
+  bundle: true, minify: true, format: "iife", write: false, jsx: "automatic",
+  target: ["safari15", "chrome100"], define: { "process.env.NODE_ENV": '"production"' }, legalComments: "none",
+  nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(":") : [],
+});
+const cjs = cres.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+const chtml = readFileSync(join(root, "public/class.template.html"), "utf8").replace("/*CSS*/", () => readFileSync(join(root, "src/class/class.css"), "utf8")).replace("/*JS*/", () => cjs);
+mkdirSync(join(out, "class"), { recursive: true });
+writeFileSync(join(out, "class", "index.html"), chtml);
+console.log(`dist/class/index.html ${(chtml.length / 1024).toFixed(0)} KB`);
+
 const files = ["./", "./index.html", "./manifest.webmanifest", ...readdirSync(join(out, "icons")).map((f) => `./icons/${f}`)];
 const hash = createHash("sha256").update(html).digest("hex").slice(0, 10);
 writeFileSync(join(out, "sw.js"), readFileSync(join(root, "public/sw.template.js"), "utf8").replace("__HASH__", hash).replace("__FILES__", JSON.stringify(files, null, 1)));

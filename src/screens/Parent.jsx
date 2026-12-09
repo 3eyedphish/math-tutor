@@ -101,7 +101,7 @@ export default function Parent({ profile, state, persist, onClose, onProfileChan
       {tab === "misses" && <Mistakes state={state} />}
       {tab === "little" && <LittlePanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
       {tab === "focus" && <div className="ms-root ms-inline"><FocusPanel st={state} /></div>}
-      {tab === "facts" && <><FactGrid facts={state.facts} /><GymPanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} /></>}
+      {tab === "facts" && <><div className="study-banner">🏫 <b>Classroom board</b> for the smartboard at school: <a href="/class/" target="_blank" rel="noopener">{location.host}/class/</a><div className="fine">Whole-class flash facts, team tug of war, number tricks and pictures. No sign-in, no student data, nothing saved to this account.</div></div><FactGrid facts={state.facts} /><GymPanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} /></>}
       {tab === "settings" && (
         <div className="settings">
           <VoicePicker />
