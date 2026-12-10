@@ -3,9 +3,12 @@
 // Little learner is removed entirely (its code, its styles and the pre-recorded voice clips).
 // With no server the app runs in "local" mode: profiles and progress stay in that browser,
 // AI Help and AI messages are skipped, and speech uses the device's own voice.
-// Usage: node tools/build-offline.mjs   →  dist-offline/Math-Adventure.html
+// Usage: node tools/build-offline.mjs   →  dist-offline/Math-Adventure-offline.html
+//                                         dist-offline/Times-Table-Board.html (the /class/ board)
+// GitHub builds both on every merge to main and attaches them to the "Offline files (latest)"
+// release (.github/workflows/offline-files.yml).
 import { build } from "esbuild";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,5 +49,10 @@ const css = ["src/styles.css", "src/mission/mission.css", "src/spell/spell.css"]
 const html = readFileSync(join(root, "public/index.template.html"), "utf8")
   .replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n?/g, "") // nothing to fetch beside the file
   .replace("/*CSS*/", () => css).replace("/*JS*/", () => js);
-writeFileSync(join(out, "Math-Adventure.html"), html);
-console.log(`dist-offline/Math-Adventure.html ${(html.length / 1024).toFixed(0)} KB`);
+writeFileSync(join(out, "Math-Adventure-offline.html"), html);
+console.log(`dist-offline/Math-Adventure-offline.html ${(html.length / 1024).toFixed(0)} KB`);
+
+// The classroom board is already a single file with no server calls: run the normal build and copy it.
+await import("../build.mjs");
+copyFileSync(join(root, "dist/class/index.html"), join(out, "Times-Table-Board.html"));
+console.log("dist-offline/Times-Table-Board.html");

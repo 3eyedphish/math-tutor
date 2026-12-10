@@ -110,6 +110,15 @@ A separate page for a classroom touch smartboard, built for Stella's teacher to 
 
 **Letting the teacher in without a login.** Access protects the whole hostname, so add a second Access application for just this path: Zero Trust → Access → Applications → Add → Self-hosted, domain `mathtutor.friedmann.vip`, path `class`, one policy with Action **Bypass**, Include **Everyone**. The more specific path wins, so `/class/` opens for anyone while the family app and `/api` stay behind the email code. The page is one self-contained file, so if a school web filter blocks the domain, the same `dist/class/index.html` also runs opened straight from a USB stick or a school drive.
 
+## 📦 Offline files (email / USB)
+
+Some networks (like the school's) block the site. Every merge to main also builds two single-file apps that run with no internet and no sign-in, and attaches them to the **Offline files (latest)** release (repo → Releases, tag `offline-latest`), each with a .zip copy:
+
+- `Times-Table-Board.html`: the classroom board, identical to `/class/`.
+- `Math-Adventure-offline.html`: the full app without Little learner. It runs in local mode, so players and progress stay in that browser. AI Help falls back to built-in hints, and speech uses the device voice.
+
+Build locally with `node tools/build-offline.mjs` (writes `dist-offline/`). The workflow is `.github/workflows/offline-files.yml`. `src/engine/flags.js` (`OFFLINE`) is false on the live site, and the offline build swaps it.
+
 ## Grown-ups screen
 
 - **Her class has finished through**: the enVision Grade 4 unit her class has reached (Units 1–16, in school order). Skills from later units stay off until you move it forward.
