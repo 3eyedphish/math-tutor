@@ -1,3 +1,4 @@
+import { OFFLINE } from "../engine/flags.js";
 import { useState } from "react";
 import { Keypad } from "../ui/components.jsx";
 import * as store from "../engine/store.js";
@@ -45,7 +46,7 @@ export default function Profiles({ profiles, onPick, onCreated, mode }) {
         <div className="field">Which games?</div>
         <div className="stage-pick">
           <button className={stage === "big" ? "chosen" : ""} onClick={() => setStage("big")}><span>🧮</span><b>Big kid</b><small>Math Adventure, Math Gym, Spelling lists</small></button>
-          <button className={stage === "preschool" ? "chosen" : ""} onClick={() => setStage("preschool")}><span>🧸</span><b>Little learner</b><small>Ages 3–5: counting, shapes, ABC letters. All spoken, all taps.</small></button>
+          {!OFFLINE && <button className={stage === "preschool" ? "chosen" : ""} onClick={() => setStage("preschool")}><span>🧸</span><b>Little learner</b><small>Ages 3–5: counting, shapes, ABC letters. All spoken, all taps.</small></button>}
         </div>
         <label className="field">Secret code (optional, 4 digits)<input value={newPin} inputMode="numeric" pattern="[0-9]*" onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Leave blank for none" /></label>
         <button className="primary" disabled={!name.trim() || (newPin && newPin.length !== 4)} onClick={async () => { const p = await store.createProfile({ name: name.trim(), avatar, pin: newPin, stage }); onCreated(p); }}>Create player</button>
