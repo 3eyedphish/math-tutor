@@ -153,3 +153,6 @@ Opening `dist/index.html` without the server runs in local mode: progress stays 
 - `worker/` Cloudflare Worker API and database schema
 - `public/` page template, manifest, service worker, icons, Little learner voice clips (`public/voice/`)
 - `tools/voice/` makes the voice clips
+
+## Spelling list from a photo
+Grown-ups → Spelling → "📷 From a photo". Photos are shrunk in the browser, sent to `POST /api/extract`, read by Claude (`EXTRACT_MODEL`, capped at `EXTRACT_DAILY_LIMIT` sheets a day) and pre-fill the list editor. Nothing is saved until a parent checks it and presses Save. Pictures are not stored; the `uploads` table keeps only status and the extracted result (it is created on first use).

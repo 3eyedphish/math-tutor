@@ -2,9 +2,11 @@
 // Cloudflare Access sits in front of the whole hostname; this Worker also verifies the
 // Access JWT on every API call, so the API is never reachable without a signed-in family member.
 import { jwtVerify, createRemoteJWKSet } from "jose";
+import { SPELLING_TOOL, SPELLING_SYSTEM, normalizeExtraction, validPages, pagesToContent } from "../src/spell/extract.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 let JWKS;
+let uploadsReady;
 
 async function identify(request, env) {
   if (env.DEV_EMAIL) return env.DEV_EMAIL; // local `wrangler dev` only; never set in production
@@ -112,6 +114,39 @@ async function api(request, env, url) {
     if (!res.ok) return json({ text: "" });
     const d = await res.json();
     return json({ text: d.content?.[0]?.text?.trim() || "" });
+  }
+  // Photo/PDF of a school sheet -> structured list for a parent to review (spelling now; math later).
+  // Pages are read once and NOT stored; the uploads table keeps only the status and the extracted result.
+  if (parts[0] === "extract" && method === "POST") {
+    if (!env.ANTHROPIC_API_KEY) return json({ error: "no key" }, 503);
+    if (body.kind !== "spelling" || !validPages(body.pages)) return json({ error: "bad upload" }, 400);
+    const day = "extract-" + new Date().toISOString().slice(0, 10);
+    const used = await db.prepare("INSERT INTO ai_usage (day, calls) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET calls = calls + 1 RETURNING calls").bind(day).first();
+    if ((used?.calls || 0) > Number(env.EXTRACT_DAILY_LIMIT || 25)) return json({ error: "limit" }, 429);
+    // The table is created on first use, so merging this PR needs no manual `npm run db:init`.
+    uploadsReady ||= db.exec("CREATE TABLE IF NOT EXISTS uploads (id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT, kind TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL, result TEXT)").catch((e) => { uploadsReady = null; throw e; });
+    await uploadsReady;
+    const profile = validId(body.profileId) ? body.profileId : null;
+    const row = await db.prepare("INSERT INTO uploads (profile_id, kind, created_by, created_at, status) VALUES (?, ?, ?, ?, 'pending') RETURNING id").bind(profile, "spelling", email, Date.now()).first();
+    const finish = (status, result) => db.prepare("UPDATE uploads SET status = ?, result = ? WHERE id = ?").bind(status, result ? JSON.stringify(result) : null, row.id).run().catch(() => {});
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({
+          model: env.EXTRACT_MODEL || "claude-opus-5-5", max_tokens: 3000, system: SPELLING_SYSTEM,
+          tools: [SPELLING_TOOL], tool_choice: { type: "tool", name: SPELLING_TOOL.name },
+          messages: [{ role: "user", content: pagesToContent(body.pages, "Here is the spelling sheet. List the words.") }],
+        }),
+      });
+      if (!res.ok) { await finish("failed"); return json({ error: "reader failed" }, 502); }
+      const d = await res.json();
+      const tool = (d.content || []).find((c) => c.type === "tool_use");
+      if (!tool) { await finish("failed"); return json({ error: "reader failed" }, 502); }
+      const result = normalizeExtraction(tool.input);
+      await finish("done", result);
+      return json({ uploadId: row.id, result });
+    } catch { await finish("failed"); return json({ error: "reader failed" }, 502); }
   }
   // Natural-sounding speech for the spelling words (Workers AI, Deepgram Aura). Each text is cached,
   // so a week's list costs a few cents at most; capped per day like the Claude calls.

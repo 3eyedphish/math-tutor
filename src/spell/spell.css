@@ -66,3 +66,11 @@
 .sp .sp-input, .sp .sp-write, .sp .sp-story, .sp .sp-chip, .sp .sp-word { font-variant-ligatures: none; }
 
 .sp-def { text-align: center; font-size: 1.05rem; margin: 0.4rem 0; opacity: 0.85; }
+.sp-chal { text-align: center; margin: 0 0 0.2rem; font-weight: 700; color: #b7791f; }
+:root[data-theme="dark"] .sp-chal { color: #f6c453; }
+/* Grown-ups: "From a photo" */
+.sp-photo { border: 2px dashed var(--line); border-radius: 14px; padding: 0.7rem; margin: 0.6rem 0; }
+.sp-photo .thumbs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.sp-photo .thumbs span { font-size: 0.8rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.5rem; }
+.sp-check { background: #fff4d6; border: 2px solid #f0b429; border-radius: 12px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; font-size: 0.92rem; }
+.sp-check b { background: #ffe08a; border-radius: 6px; padding: 0 0.3rem; }

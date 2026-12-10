@@ -28,6 +28,7 @@ export const SEED_LIST = {
 };
 
 // Unit 5 (test Friday 2026-12-11), typed from Stella's sheet. d = the meaning from the sheet.
+// ch = a challenge word (extra credit on the test), shown with a ⭐ badge.
 export const UNIT5_LIST = {
   id: "2026-u5",
   title: "Unit 5",
@@ -43,8 +44,11 @@ export const UNIT5_LIST = {
     { w: "thrown", s: "The ball was thrown all the way across the field.", tip: "throw + n. It sounds like throne, but it ends in own, like grown.", d: "Sent through the air by someone (past tense of throw)." },
     { w: "dough", s: "We rolled out the cookie dough on the table.", tip: "The ough says oh, like in though. The g and h are silent.", d: "A soft, thick mixture used to make bread, cookies, or pastries." },
     { w: "mild", s: "The salsa was mild, so it was not too spicy.", tip: "m + ild, like wild and child. The i says its name.", d: "Not strong or harsh; gentle." },
+    // Challenge words (added 2026-12-09).
+    { w: "carrack", s: "Columbus sailed the Santa Maria, a big wooden carrack with three masts.", tip: "car + rack. Double r in the middle, and it ends in ck: car-rack.", d: "A large sailing ship with three or four masts, used by explorers in the 1400s and 1500s.", ch: true },
+    { w: "indigenous", s: "Indigenous people lived in the Americas long before the explorers arrived.", tip: "in-dig-e-nous. The g sounds like j, and it ends in ous, like famous.", d: "Belonging to a place from the very beginning, like the first people who lived there.", ch: true },
   ],
-  story: "Captain Rosa was a brave [[explorer]]. Before her ship left port, she set her [[chronometer]] so she would always know the exact time at sea. She studied the map and picked the safest [[route]] across the ocean. The weather was [[mild]] for the first week, with soft winds and calm waves. Then one morning, the crew had an [[encounter]] with a giant whale! It rose to the [[height]] of the ship's mast and splashed back down. Water was [[thrown]] all over the deck, and everyone laughed. At last they reached a small [[settlement]] on an island far from any [[empire]]. The people there welcomed the sailors and shared warm bread made from fresh [[dough]].",
+  story: "Captain Rosa was a brave [[explorer]] who sailed a wooden [[carrack]] with three tall masts. Before her ship left port, she set her [[chronometer]] so she would always know the exact time at sea. She studied the map and picked the safest [[route]] across the ocean. The weather was [[mild]] for the first week, with soft winds and calm waves. Then one morning, the crew had an [[encounter]] with a giant whale! It rose to the [[height]] of the ship's mast and splashed back down. Water was [[thrown]] all over the deck, and everyone laughed. At last they reached a small [[settlement]] on an island far from any [[empire]]. The [[indigenous]] people of the island welcomed the sailors and shared warm bread made from fresh [[dough]].",
 };
 // Lists built into the app, oldest first. The newest is this week's list.
 export const BUILTIN_LISTS = [SEED_LIST, UNIT5_LIST];
@@ -73,6 +77,20 @@ export function ensureSpell(st) {
     sp.lists.push(copyList(b));
     sp.activeId = b.id;
   }
+  // Challenge words added to a built-in list after it was seeded reach saved lists once each
+  // (a grown-up who deletes one later keeps it deleted). The built-in story follows when it fits.
+  sp.added ||= [];
+  for (const b of BUILTIN_LISTS) {
+    const l = sp.lists.find((x) => x.id === b.id);
+    if (!l) continue;
+    for (const x of b.words.filter((y) => y.ch)) {
+      const k = `${b.id}:${key(x.w)}`;
+      if (sp.added.includes(k)) continue;
+      sp.added.push(k);
+      if (!l.words.some((y) => key(y.w) === key(x.w))) l.words.push({ ...x });
+    }
+    if (!storyFits(l.story, l) && storyFits(b.story, l)) l.story = b.story;
+  }
   if (!sp.lists.find((l) => l.id === sp.activeId)) sp.activeId = sp.lists[sp.lists.length - 1].id;
   return sp;
 }
@@ -83,7 +101,7 @@ export function wordRec(st, w) {
   return (sp.words[key(w)] ||= { box: 0, due: 0, right: 0, wrong: 0, seen: 0, misses: [] });
 }
 
-// "word | sentence | tip | meaning" per line, or just "word". Commas or extra spaces are fine too.
+// "word | sentence | tip | meaning" per line, or just "word". A * before the word marks a challenge word. Commas or extra spaces are fine too.
 export function parseList(text) {
   const out = []; const seen = new Set();
   for (const raw of String(text).split(/\n/)) {
@@ -92,16 +110,20 @@ export function parseList(text) {
     const parts = line.includes("|") ? line.split("|").map((x) => x.trim()) : null;
     const items = parts ? [parts] : line.split(/[,;\t]+/).map((x) => [x.trim()]);
     for (const [w0, s, tip, d] of items) {
-      const w = (w0 || "").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
+      let w = (w0 || "").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
+      const ch = /^[*⭐]/.test(w); // "* carrack" = challenge word
+      w = w.replace(/^[*⭐]\s*/, "");
       if (!w || !/[a-z]/i.test(w) || seen.has(key(w))) continue;
       seen.add(key(w));
-      out.push(d ? { w, s: s || "", tip: tip || "", d } : { w, s: s || "", tip: tip || "" });
+      const x = d ? { w, s: s || "", tip: tip || "", d } : { w, s: s || "", tip: tip || "" };
+      if (ch) x.ch = true;
+      out.push(x);
     }
   }
   return out;
 }
 export const listToText = (list) => list.words.map((x) => {
-  const cols = [x.w, x.s || "", x.tip || "", x.d || ""];
+  const cols = [(x.ch ? "* " : "") + x.w, x.s || "", x.tip || "", x.d || ""];
   while (cols.length > 1 && !cols[cols.length - 1]) cols.pop();
   return cols.join(" | ");
 }).join("\n");
@@ -122,8 +144,11 @@ export const sayText = (x) => (x.s ? `${x.w}. ${x.s} ${x.w}.` : `${x.w}.`);
 // Compare what she typed with the word. Case only matters for the reminder, not the score.
 export function check(word, typed) {
   const t = String(typed || "").trim().replace(/\s+/g, " ");
-  const ok = t.toLowerCase() === word.toLowerCase();
-  const capNote = ok && t !== word && /^[A-Z]/.test(word) && !/^[A-Z]/.test(t) ? `${word} starts with a capital ${word[0]}.` : "";
+  // A small L typed for a first-letter I looks the same on an iPad keyboard: a typing slip, not a spelling one.
+  const lForI = /^i/i.test(word) && /^l/.test(t) && t.slice(1).toLowerCase() === word.slice(1).toLowerCase();
+  const ok = lForI || t.toLowerCase() === word.toLowerCase();
+  const capNote = lForI ? `Careful: you typed a small L. ${word} starts with ${/^I/.test(word) ? "a capital I" : "a small i"}.`
+    : ok && t !== word && /^[A-Z]/.test(word) && !/^[A-Z]/.test(t) ? `${word} starts with a capital ${word[0]}.` : "";
   return { ok, typed: t, capNote, diff: ok ? null : diffLetters(word, t) };
 }
 // Letter-by-letter alignment (edit distance) so the right answer can show which letters she missed.

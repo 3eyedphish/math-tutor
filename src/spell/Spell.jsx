@@ -107,6 +107,7 @@ function Learn({ words, onDone }) {
       <Steps i={i} n={words.length} />
       {stage === "look" && <>
         <p className="sp-kicker">👀 Look and say it</p>
+        {x.ch && <p className="sp-chal">⭐ Challenge word</p>}
         <div className="sp-word">{x.w}</div>
         {x.d && <p className="sp-def">📖 {x.d}</p>}
         {x.tip && <div className="sp-tip">💡 {x.tip}</div>}
@@ -218,7 +219,7 @@ function Test({ state, words, persist, onDone, onPractice }) {
         <h1 className="title center">{right} / {order.length}</h1>
         <p className="sub center">{right === order.length ? "Every word right! You are ready. 🏆" : right >= order.length * 0.8 ? "Great work! Fix the few below and you are ready." : "Good practice. Let's work on the ones below."}</p>
         <table className="ptable sp-results"><tbody>{answers.map((a) => (
-          <tr key={a.w}><td>{a.ok ? "✅" : "❌"}</td><td><b>{a.w}</b></td><td>{a.ok ? (a.capNote ? "capital letter!" : "") : <s>{a.typed || "—"}</s>}</td></tr>))}</tbody></table>
+          <tr key={a.w}><td>{a.ok ? "✅" : "❌"}</td><td><b>{a.w}</b></td><td>{a.ok ? (a.capNote ? <span className="fine">{a.capNote}</span> : "") : <s>{a.typed || "—"}</s>}</td></tr>))}</tbody></table>
         <div className="controls">
           <button className="ghost" onClick={onDone}>Done</button>
           {missed.length > 0 && <button className="primary" onClick={() => { const first = words.find((x) => x.w === missed[0]); say(sayText(first)); onPractice(missed); }}>Practice my {missed.length} missed</button>}

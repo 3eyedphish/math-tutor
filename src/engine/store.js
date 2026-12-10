@@ -185,3 +185,15 @@ export async function aiStatus() {
   if (mode !== "server") return { hasKey: !!getLocalKey(), ok: null, local: true };
   return (await api("/ai/status")) || { hasKey: null, ok: false, status: 0 };
 }
+
+// Send photos/PDFs of a school sheet to the Worker to be read. Returns {result} or {error}.
+// pages: [{type, data(base64)}]. Needs the server (the Claude key lives there).
+export async function extractSheet(kind, pages, profileId) {
+  if (mode !== "server") return { error: "offline" };
+  try {
+    const res = await fetch("/api/extract", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, pages, profileId }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: res.status === 429 ? "limit" : res.status === 413 ? "big" : "failed" };
+    return d.result ? { result: d.result } : { error: "failed" };
+  } catch { return { error: "offline" }; }
+}

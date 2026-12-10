@@ -34,3 +34,13 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_profile_t ON events (profile_id, t);
 -- Daily AI-call counter so a runaway loop can't run up the Anthropic bill.
 CREATE TABLE IF NOT EXISTS ai_usage (day TEXT PRIMARY KEY, calls INTEGER NOT NULL);
+-- Photos/PDFs of school sheets that a parent sent to be read. Only the result is kept, never the pictures.
+CREATE TABLE IF NOT EXISTS uploads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id TEXT,
+  kind TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  result TEXT
+);
