@@ -14,7 +14,10 @@
     "TEAM_DOMAIN": "https://mute-breeze-7c9c.cloudflareaccess.com",
     "POLICY_AUD": "828b4507c03b225f480ebd1453b53bb2e30bcaf030de3a139dbf9549cbe981e2",
     "AI_MODEL": "claude-haiku-5-5",
-    "AI_DAILY_LIMIT": "300"
+    "AI_DAILY_LIMIT": "300",
+    // Photo/PDF reader for school sheets (/api/extract): Opus reads handwriting best; ~25 sheets a day.
+    "EXTRACT_MODEL": "claude-opus-5-5",
+    "EXTRACT_DAILY_LIMIT": "25"
   }
   // Secret (not in this file): npx wrangler secret put ANTHROPIC_API_KEY
 }
