@@ -97,7 +97,7 @@ export default function Parent({ profile, state, persist, onClose, onProfileChan
         </div>
       )}
       {tab === "study" && <StudyPlan state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
-      {tab === "spelling" && <SpellPanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
+      {tab === "spelling" && <SpellPanel profileId={profile.id} state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
       {tab === "misses" && <Mistakes state={state} />}
       {tab === "little" && <LittlePanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
       {tab === "focus" && <div className="ms-root ms-inline"><FocusPanel st={state} /></div>}
