@@ -103,6 +103,7 @@ function Learn({ words, onDone }) {
       <Steps i={i} n={words.length} />
       {stage === "look" && <>
         <p className="sp-kicker">👀 Look and say it</p>
+        {x.ch && <p className="sp-chal">⭐ Challenge word</p>}
         <div className="sp-word">{x.w}</div>
         {x.d && <p className="sp-def">📖 {x.d}</p>}
         {x.tip && <div className="sp-tip">💡 {x.tip}</div>}

@@ -42,7 +42,7 @@ export default function SpellPanel({ state, persist }) {
     <div className="settings sp-edit sp-serif">
       <label className="field">List name<input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Unit 5" /></label>
       <label className="field">Test date<input type="date" value={edit.testDate} onChange={(e) => setEdit({ ...edit, testDate: e.target.value })} /></label>
-      <label className="field">Words, one per line. Optional: <code>word | example sentence | tip | meaning</code>
+      <label className="field">Words, one per line. Optional: <code>word | example sentence | tip | meaning</code>. Put <code>*</code> before a challenge word.
         <textarea value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={"ghost | The ghost floated through the wall. | silent h after the g\nmerchant\ncompanies"} /></label>
       <p className="fine">{parseList(edit.text).length} words. Type capitals where the test needs them (Thanksgiving). Words without a sentence are just said on their own.</p>
       <div className="row">
@@ -69,7 +69,7 @@ export default function SpellPanel({ state, persist }) {
       <table className="ptable">
         <thead><tr><th>Word</th><th>Right / missed</th><th>Strength</th><th>Her last misspellings</th></tr></thead>
         <tbody>{list.words.map((x) => { const r = wordRec(state, x.w); return (
-          <tr key={x.w}><td><b>{x.w}</b>{x.d && <div className="fine">{x.d}</div>}</td><td>{r.seen ? `${r.right} / ${r.wrong}` : "—"}</td>
+          <tr key={x.w}><td><b>{x.w}</b>{x.ch && " ⭐"}{x.d && <div className="fine">{x.d}</div>}</td><td>{r.seen ? `${r.right} / ${r.wrong}` : "—"}</td>
             <td>{!r.seen ? "not tried" : r.box === 0 ? "🔴 needs practice" : r.box === 1 ? "🟡 learning" : "🟢 strong"}{r.seen && r.due > now ? "" : r.seen ? " · due" : ""}</td>
             <td>{(r.misses || []).slice(-3).join(", ")}</td></tr>); })}</tbody>
       </table>

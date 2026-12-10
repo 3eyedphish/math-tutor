@@ -6,7 +6,8 @@ const st = {};
 ensureSpell(st);
 assert.equal(activeList(st).id, "2026-u5", "a new profile starts on this week's list");
 assert.equal(st.spell.lists.length, 2);
-assert.deepEqual(UNIT5_LIST.words.map((x) => x.w), ["explorer", "settlement", "chronometer", "route", "empire", "encounter", "height", "thrown", "dough", "mild"]);
+assert.deepEqual(UNIT5_LIST.words.map((x) => x.w), ["explorer", "settlement", "chronometer", "route", "empire", "encounter", "height", "thrown", "dough", "mild", "carrack", "indigenous"]);
+assert.deepEqual(UNIT5_LIST.words.filter((x) => x.ch).map((x) => x.w), ["carrack", "indigenous"], "challenge words are marked");
 for (const x of UNIT5_LIST.words) { assert.ok(x.s.toLowerCase().includes(x.w.toLowerCase()), `sentence uses ${x.w}`); assert.ok(x.tip && x.d); }
 assert.ok(fits(UNIT5_LIST.story, UNIT5_LIST), "Unit 5 story has a blank for every word");
 assert.deepEqual(parseList(listToText(UNIT5_LIST)), UNIT5_LIST.words, "meaning survives Grown-ups edit");
@@ -26,6 +27,17 @@ assert.equal(typed.spell.lists.length, 2);
 const ed = {}; ensureSpell(ed);
 saveList(ed, { id: "2026-u5", title: "Unit 5", testDate: "2026-12-11", words: parseList(listToText(UNIT5_LIST)) });
 assert.equal(activeList(ed).story, UNIT5_LIST.story);
+// A save that already had the 10-word Unit 5 gets the challenge words once, plus the new story.
+const u5old = { ...UNIT5_LIST, words: UNIT5_LIST.words.filter((x) => !x.ch).map((x) => ({ ...x })), story: "old [[explorer]]" };
+const had = { spell: { lists: [{ ...SEED_LIST }, u5old], activeId: "2026-u5", seeded: ["2026-u4", "2026-u5"], words: {}, log: [] } };
+assert.equal(activeList(had).words.length, 12);
+assert.ok(activeList(had).words[10].ch);
+assert.equal(activeList(had).story, UNIT5_LIST.story);
+activeList(had).words.pop(); // a grown-up deletes one: it stays deleted
+assert.equal(activeList(had).words.length, 11);
+assert.equal(parseList("* carrack | a ship\nmild")[0].ch, true);
+assert.equal(parseList("* carrack | a ship\nmild")[0].w, "carrack");
+assert.equal(parseList("mild")[0].ch, undefined);
 st.spell.activeId = "2026-u4";
 assert.deepEqual(SEED_LIST.words.map((x) => x.w), ["Thanksgiving", "knowledge", "colonialism", "fasten", "hustle", "ghost", "navigation", "monarchy", "companies", "merchant", "conquistador", "astrolabe"]);
 for (const x of SEED_LIST.words) { assert.ok(x.s.toLowerCase().includes(x.w.toLowerCase()), `sentence uses ${x.w}`); assert.ok(x.tip); }
