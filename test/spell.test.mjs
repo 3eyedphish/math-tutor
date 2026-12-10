@@ -49,6 +49,12 @@ assert.equal(p[0].s, "The ghost said boo.");
 assert.equal(p[0].tip, "silent h");
 assert.deepEqual(parseList(listToText(SEED_LIST)), SEED_LIST.words);
 
+// A small L for a first-letter i is a typing slip: right, with a note.
+assert.equal(check("indigenous", "lndigenous").ok, true);
+assert.match(check("indigenous", "lndigenous").capNote, /small L/);
+assert.equal(check("indigenous", "Indigenous").ok, true);
+assert.equal(check("indigenous", "lndigenus").ok, false);
+assert.equal(check("land", "iand").ok, false);
 // Checking: case-insensitive with a capital reminder; trims spaces.
 assert.equal(check("Thanksgiving", "thanksgiving").ok, true);
 assert.match(check("Thanksgiving", "thanksgiving").capNote, /capital T/);

@@ -144,8 +144,11 @@ export const sayText = (x) => (x.s ? `${x.w}. ${x.s} ${x.w}.` : `${x.w}.`);
 // Compare what she typed with the word. Case only matters for the reminder, not the score.
 export function check(word, typed) {
   const t = String(typed || "").trim().replace(/\s+/g, " ");
-  const ok = t.toLowerCase() === word.toLowerCase();
-  const capNote = ok && t !== word && /^[A-Z]/.test(word) && !/^[A-Z]/.test(t) ? `${word} starts with a capital ${word[0]}.` : "";
+  // A small L typed for a first-letter I looks the same on an iPad keyboard: a typing slip, not a spelling one.
+  const lForI = /^i/i.test(word) && /^l/.test(t) && t.slice(1).toLowerCase() === word.slice(1).toLowerCase();
+  const ok = lForI || t.toLowerCase() === word.toLowerCase();
+  const capNote = lForI ? `Careful: you typed a small L. ${word} starts with ${/^I/.test(word) ? "a capital I" : "a small i"}.`
+    : ok && t !== word && /^[A-Z]/.test(word) && !/^[A-Z]/.test(t) ? `${word} starts with a capital ${word[0]}.` : "";
   return { ok, typed: t, capNote, diff: ok ? null : diffLetters(word, t) };
 }
 // Letter-by-letter alignment (edit distance) so the right answer can show which letters she missed.
