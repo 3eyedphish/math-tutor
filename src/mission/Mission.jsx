@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MISSION, STATION, cargoItem, balancePuzzle, balanceItem, landPuzzle, landItem, reactorPuzzle, reactorItem, waysToMake, wayText, shieldItem, gatePuzzle, gateItem, inGate, recordMission } from "./engine.js";
+import * as store from "../engine/store.js";
 import { isCorrect } from "../engine/check.js";
 import { fmt, roundTo } from "../engine/util.js";
 import { Keypad, useHardwareKeys, ColumnEntry, speak } from "../ui/components.jsx";
@@ -19,6 +20,12 @@ const reducedMotion = () => { try { return window.matchMedia("(prefers-reduced-m
 
 // A mission: three stations on one ship. Each station is one math idea expressed
 // as an action, and each result goes to the shared learning record.
+// Mission answers go to the server's answer history too (for the printable report).
+export function logMission(profileId, e) {
+  if (!profileId || !e?.skill) return;
+  const help = e.help || [];
+  store.logEvent(profileId, { t: e.t, skill: e.skill, level: e.level || 0, approach: "mission", correct: e.support?.key !== "missed", firstTry: true, hint: help.length > 0, ms: 0, q: String(e.q ?? "").slice(0, 300), given: JSON.stringify(e.given ?? "").slice(0, 200), answer: JSON.stringify(e.answer ?? "").slice(0, 200) });
+}
 // startView opens one station directly; free unlocks every station and sends "back" to onExit (the Focus hub).
 export default function Mission({ missionId = "cruiser", st, world, name, persist, onRecord, onExit, ask, startView, free }) {
   const M = MISSION[missionId], STATIONS = M.stations;

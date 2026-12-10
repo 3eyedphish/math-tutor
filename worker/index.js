@@ -77,8 +77,10 @@ async function api(request, env, url) {
       return json({ ok: true, stored: events.length });
     }
     if (parts[2] === "events" && method === "GET") {
-      const limit = Math.min(Number(url.searchParams.get("limit")) || 200, 1000);
-      const { results } = await db.prepare("SELECT * FROM events WHERE profile_id = ? ORDER BY t DESC LIMIT ?").bind(id, limit).all();
+      // since/until (ms) pick a date range for the printable report; newest first either way.
+      const limit = Math.min(Number(url.searchParams.get("limit")) || 200, 5000);
+      const since = Number(url.searchParams.get("since")) || 0, until = Number(url.searchParams.get("until")) || 8.64e15;
+      const { results } = await db.prepare("SELECT * FROM events WHERE profile_id = ? AND t >= ? AND t <= ? ORDER BY t DESC LIMIT ?").bind(id, since, until, limit).all();
       return json({ events: results });
     }
     if (parts[2] === "summary" && method === "GET") {

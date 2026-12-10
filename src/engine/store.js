@@ -159,6 +159,15 @@ export async function flush(id) {
     }
   } finally { flushing = false; }
 }
+// Answer history for the printable report (server only; null when offline or local).
+export async function fetchEvents(id, since = 0, until = 0) {
+  if (mode !== "server") return null;
+  const q = `limit=5000${since ? `&since=${since}` : ""}${until ? `&until=${until}` : ""}`;
+  const res = await api(`/profiles/${id}/events?${q}`);
+  return res?.events || null;
+}
+// Answers still waiting on this device to reach the server.
+export const pendingEvents = (id) => LS.get(`mt.outbox.${id}`, []);
 export async function sessionsSummary(id) {
   if (mode !== "server") return null;
   return (await api(`/profiles/${id}/summary`)) || null;
