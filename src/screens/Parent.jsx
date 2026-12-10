@@ -1,3 +1,4 @@
+import { OFFLINE } from "../engine/flags.js";
 import { useMemo, useState } from "react";
 import { FocusPanel } from "../mission/oceangames.jsx";
 import { SKILLS, SKILL } from "../engine/skills.js";
@@ -105,11 +106,11 @@ export default function Parent({ profile, state, persist, onClose, onProfileChan
       {tab === "settings" && (
         <div className="settings">
           <VoicePicker />
-          <div className="field">Which games does {profile.name} see?
+          {!OFFLINE && <div className="field">Which games does {profile.name} see?
             <div className="stage-pick">
               <button className={!isLittle(state) ? "chosen" : ""} onClick={() => { setStage(state, "big"); persist(state); setTab("settings"); force((x) => x + 1); }}><span>🧮</span><b>Big kid</b><small>Math Adventure, Math Gym, Spelling lists</small></button>
               <button className={isLittle(state) ? "chosen" : ""} onClick={() => { setStage(state, "preschool"); persist(state); setTab("settings"); force((x) => x + 1); }}><span>🧸</span><b>Little learner</b><small>Ages 3–5: counting, shapes, ABC letters</small></button>
-            </div></div>
+            </div></div>}
           <label className="field">Questions per adventure
             <select value={state.sessionLength} onChange={(e) => { state.sessionLength = Number(e.target.value); persist(state); force((x) => x + 1); }}>{[8, 10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="field row"><input type="checkbox" checked={state.timers} onChange={(e) => { state.timers = e.target.checked; persist(state); force((x) => x + 1); }} /> Lightning-round timers</label>
