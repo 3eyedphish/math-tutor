@@ -178,8 +178,21 @@ export function record(st, w, ok, typed, mode, now = Date.now()) {
   else { r.wrong++; r.box = 0; r.misses = [...(r.misses || []), typed].slice(-5); }
   r.due = now + BOX_DAYS[r.box] * DAY;
   const sp = ensureSpell(st);
-  sp.log.push({ t: now, w, ok, typed: ok ? undefined : typed, mode });
+  // l = the list it was practised for (for the printable report). Times never repeat, so each
+  // answer keeps its own row on the server even when a story checks several blanks at once.
+  const last = sp.log[sp.log.length - 1];
+  if (last && last.t >= now) now = last.t + 1;
+  sp.log.push({ t: now, w, ok, typed: ok ? undefined : typed, mode, l: sp.activeId });
   if (sp.log.length > 400) sp.log = sp.log.slice(-400);
+}
+
+// Spelling answers not yet sent to the server's answer history (all of them the first time,
+// so the device's last 400 reach the server once). Marks them sent.
+export function unsentLog(st) {
+  const sp = ensureSpell(st);
+  const out = sp.log.filter((x) => x.t > (sp.sentT || 0));
+  if (out.length) sp.sentT = out[out.length - 1].t;
+  return out;
 }
 
 // Order for a practice round: due/weak words first (lowest box, most misses), the rest after, shuffled within ties.

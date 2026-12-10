@@ -1,6 +1,6 @@
 // The app's way into mission mode: pick a mission, play it, come back home.
 import { useEffect, useState } from "react";
-import Mission from "./Mission.jsx";
+import Mission, { logMission } from "./Mission.jsx";
 import { MISSIONS } from "./engine.js";
 import { ai } from "../engine/store.js";
 
@@ -13,7 +13,7 @@ export default function Missions({ profile, state, world, persist, onClose }) {
   return (
     <div className="ms-root">
       {missionId ? (
-        <Mission key={round} missionId={missionId} st={state} world={world} name={profile.name} persist={persist} ask={ask} onExit={() => setMissionId(null)} />
+        <Mission key={round} missionId={missionId} st={state} world={world} name={profile.name} persist={persist} ask={ask} onRecord={(e) => logMission(profile.id, e)} onExit={() => setMissionId(null)} />
       ) : (
         <div className="ms">
           <div className="ms-bar"><button className="ms-chip" onClick={onClose} aria-label="Back home">✕</button></div>

@@ -1,7 +1,9 @@
 // Spelling practice: hear the word, type it. Learn (look-say-cover-write-check), Practice
 // (missed words come back), and a Practice test like Friday's.
 import { useEffect, useRef, useState } from "react";
-import { activeList, check, record, practiceOrder, shuffle, requeue, listProgress, wordRec, sayText, ensureSpell } from "./engine.js";
+import { activeList, check, record, practiceOrder, shuffle, requeue, listProgress, wordRec, sayText, ensureSpell, unsentLog } from "./engine.js";
+import { spellEvent, listFor } from "../report/engine.js";
+import * as store from "../engine/store.js";
 import { Particles } from "../ui/components.jsx";
 
 import { say, warm } from "./speech.js";
@@ -9,8 +11,10 @@ import { Sentences, MyStory, FillStory } from "./Writing.jsx";
 export { say };
 const sayWord = (x, slow) => say(slow ? `${x.w}.` : sayText(x), slow);
 
-export default function Spell({ profile, state, persist, onClose }) {
+export default function Spell({ profile, state, persist: save, onClose }) {
   ensureSpell(state);
+  // Every save also sends new spelling answers to the server's answer history (for the printable report).
+  const persist = (s) => { for (const x of unsentLog(s)) store.logEvent(profile.id, spellEvent(x, listFor(x, s.spell.lists))); save(s); };
   const list = activeList(state);
   const [mode, setMode] = useState(null); // null | learn | practice | test
   const [only, setOnly] = useState(null);

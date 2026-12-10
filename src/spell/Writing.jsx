@@ -8,7 +8,7 @@ import * as store from "../engine/store.js";
 const KID = "You are a warm, encouraging writing coach for Stella, a gifted 7-year-old. Use short, simple sentences. Never rewrite her work for her and never spell a list word for her. Plain text, no lists, no emoji.";
 const ask = (system, user, n = 160) => store.ai(system, user, n).then((t) => (t || "").trim()).catch(() => "");
 const noAuto = { autoCorrect: "off", autoCapitalize: "sentences", autoComplete: "off", spellCheck: false };
-const save = (state, key, item, max = 30) => { const sp = ensureSpell(state); sp[key] = [...(sp[key] || []), item].slice(-max); };
+const save = (state, key, item, max = 30) => { const sp = ensureSpell(state); sp[key] = [...(sp[key] || []), { ...item, l: sp.activeId }].slice(-max); };
 
 function WordStatus({ list, used, onHear }) {
   return (

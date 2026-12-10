@@ -1,6 +1,6 @@
 // The Focus tab: the three focus-skill games from Deep Sea Rescue, one tap away, plus a breathing break.
 import { useEffect, useState } from "react";
-import Mission from "./Mission.jsx";
+import Mission, { logMission } from "./Mission.jsx";
 import { MISSION } from "./engine.js";
 import { ensureFocus } from "./focus.js";
 import { Breathe, CreatureIcon, OceanScene } from "./oceangames.jsx";
@@ -25,7 +25,7 @@ export default function Focus({ profile, state, world, persist, onClose }) {
   const go = (id) => { setRound((r) => r + 1); setPlay(id); };
   if (play) return (
     <div className="ms-root">
-      <Mission key={round} missionId="ocean" st={state} world={world} name={profile.name} persist={persist} ask={ask}
+      <Mission key={round} missionId="ocean" st={state} world={world} name={profile.name} persist={persist} ask={ask} onRecord={(e) => logMission(profile.id, e)}
         startView={play === "mission" ? undefined : play} free={play !== "mission"} onExit={() => setPlay(null)} />
     </div>
   );
