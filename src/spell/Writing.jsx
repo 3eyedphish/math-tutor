@@ -1,6 +1,6 @@
 // Writing with the spelling words: a sentence for each word, her own story, and a fill-in-the-blank story.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { check, record, practiceOrder, findWords, sentenceTips, parseStory, storyFits, sentenceStory, STORY_PROMPT, ensureSpell, sayText } from "./engine.js";
+import { check, record, practiceOrder, findWords, sentenceTips, parseStory, storyFits, sentenceStory, STORY_PROMPT, ensureSpell, sayText, sentenceText } from "./engine.js";
 import { say, sayLong, warm } from "./speech.js";
 import { Particles } from "../ui/components.jsx";
 import * as store from "../engine/store.js";
@@ -64,7 +64,7 @@ export function Sentences({ words, state, list, persist, onDone }) {
       <div className="sp-audio">
         <button className="ghost" onClick={() => say(`${x.w}.`)}>🔊 Hear the word</button>
         <button className="ghost" onClick={() => say(`${x.w}.`, true)}>🐢 Slow</button>
-        {x.s && <button className="ghost" onClick={() => say(x.s)}>💬 Example</button>}
+        {x.s && <button className="ghost" onClick={() => say(sentenceText(x))}>💬 Use it in a sentence</button>}
       </div>
       <textarea ref={ref} className="sp-write" rows={3} value={v} disabled={stage === "done"} onChange={(e) => { setV(e.target.value); if (stage === "fix") setStage("write"); }} {...noAuto} placeholder="Type your sentence here…" />
       {fb && <div className={`sp-tip ${stage === "done" ? "good" : ""}`}>{fb}</div>}
