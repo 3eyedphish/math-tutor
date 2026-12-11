@@ -1,0 +1,41 @@
+# Builds the two single-file offline apps on every merge to main and attaches them to the
+# "Offline files (latest)" release: github.com/<owner>/math-tutor/releases/tag/offline-latest
+#   Times-Table-Board.html     the classroom board (/class/)
+#   Math-Adventure-offline.html  the full app with no server and no Little learner
+# plus .zip copies for email filters that strip .html attachments. The live site is not affected.
+name: Offline files
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: offline-files
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node tools/build-offline.mjs
+      - name: Zip copies
+        working-directory: dist-offline
+        run: |
+          zip -9 Times-Table-Board.zip Times-Table-Board.html
+          zip -9 Math-Adventure-offline.zip Math-Adventure-offline.html
+      - name: Replace the "Offline files (latest)" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete offline-latest --yes --cleanup-tag || true
+          gh release create offline-latest dist-offline/* \
+            --title "Offline files (latest)" \
+            --target "${{ github.sha }}" \
+            --notes "Built automatically from main (${GITHUB_SHA::7}) on $(date -u '+%Y-%m-%d %H:%M UTC'). Download the .html file (or the .zip if email strips .html) and open it in any browser. No internet or sign-in needed."

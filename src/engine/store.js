@@ -3,6 +3,7 @@
 //  • local:  no server reachable (offline, or a plain preview). Everything stays in this browser.
 // Either way the browser keeps a cache, so the app works offline and syncs when it can.
 import { freshState } from "./learner.js";
+import { OFFLINE } from "./flags.js";
 
 const LS = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -13,6 +14,7 @@ let mode = "local";
 let me = null;
 
 async function api(path, opts = {}) {
+  if (OFFLINE) return null; // the one-file package has no server
   try {
     const res = await fetch(`/api${path}`, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
     if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) return null;
