@@ -105,3 +105,15 @@ assert.deepEqual(segs, [{ text: "A " }, { blank: "ghost" }, { text: " and a " },
 assert.ok(storyFits(sentenceStory(u4), u4));
 assert.ok(!storyFits("No blanks here.", u4));
 console.log("spell tests passed");
+
+// Speaking a word says only the word; the sentence is on its own button (2026-12-11).
+import { sayText, sentenceText } from "../src/spell/engine.js";
+{
+  const x = { w: "ghost", s: "The ghost floated away." };
+  assert.equal(sayText(x), "ghost.");
+  assert.equal(sayText({ w: "mild" }), "mild.");
+  assert.equal(sentenceText(x), "ghost. The ghost floated away. ghost.");
+  assert.equal(sentenceText({ w: "mild" }), "mild.");
+  for (const y of [...UNIT5_LIST.words, ...SEED_LIST.words]) assert.ok(!sayText(y).includes(y.s), `${y.w} says no sentence`);
+}
+console.log("spell: word-only speech ok");

@@ -1,7 +1,7 @@
 // Spelling practice: hear the word, type it. Learn (look-say-cover-write-check), Practice
 // (missed words come back), and a Practice test like Friday's.
 import { useEffect, useRef, useState } from "react";
-import { activeList, check, record, practiceOrder, shuffle, requeue, listProgress, wordRec, sayText, ensureSpell, unsentLog } from "./engine.js";
+import { activeList, check, record, practiceOrder, shuffle, requeue, listProgress, wordRec, sayText, sentenceText, ensureSpell, unsentLog } from "./engine.js";
 import { spellEvent, listFor } from "../report/engine.js";
 import * as store from "../engine/store.js";
 import { Particles } from "../ui/components.jsx";
@@ -9,7 +9,7 @@ import { Particles } from "../ui/components.jsx";
 import { say, warm } from "./speech.js";
 import { Sentences, MyStory, FillStory } from "./Writing.jsx";
 export { say };
-const sayWord = (x, slow) => say(slow ? `${x.w}.` : sayText(x), slow);
+const sayWord = (x, slow) => say(sayText(x), slow);
 
 export default function Spell({ profile, state, persist: save, onClose }) {
   ensureSpell(state);
@@ -20,7 +20,7 @@ export default function Spell({ profile, state, persist: save, onClose }) {
   const [only, setOnly] = useState(null);
   const [round, setRound] = useState(0);
   // Fetch the natural voice for this week's words ahead of time, so every 🔊 plays at once.
-  useEffect(() => { if (list) warm(["Yes!", "You got it this time!", ...list.words.flatMap((x) => [`${x.w}.`, sayText(x), x.s, x.d].filter(Boolean))]); }, [list?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (list) warm(["Yes!", "You got it this time!", ...list.words.flatMap((x) => [sayText(x), sentenceText(x), x.s, x.d].filter(Boolean))]); }, [list?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (m, words) => { setOnly(words || null); setRound((r) => r + 1); setMode(m); };
   if (!list || !list.words.length) return (
     <div className="card center"><h1 className="title">Spelling</h1><p className="sub">No words yet. A grown-up can add this week's list in 👪 Grown-ups → Spelling.</p><button className="primary big" onClick={onClose}>Back</button></div>
@@ -83,7 +83,7 @@ function AudioRow({ x }) {
     <div className="sp-audio">
       <button className="ghost" onClick={() => sayWord(x)}>🔊 Hear it</button>
       <button className="ghost" onClick={() => say(`${x.w}.`, true)}>🐢 Slow</button>
-      {x.s && <button className="ghost" onClick={() => say(x.s)}>💬 Sentence</button>}
+      {x.s && <button className="ghost" onClick={() => say(sentenceText(x))}>💬 Use it in a sentence</button>}
       {x.d && <button className="ghost" onClick={() => say(x.d)}>📖 Meaning</button>}
     </div>
   );
@@ -206,7 +206,7 @@ function Test({ state, words, persist, onDone, onPractice }) {
   if (i < 0) return (
     <div className="card center sp">
       <div className="big-emoji">📝</div><h1 className="title">Practice test</h1>
-      <p className="sub">{words.length} words. You will hear each word, a sentence, and the word again. No hints until the end. You can press 🔊 to hear it again.</p>
+      <p className="sub">{words.length} words. You will hear each word. Press 💬 if you want it used in a sentence, or 🔊 to hear it again. No hints until the end.</p>
       <div className="controls"><button className="ghost" onClick={onDone}>Back</button><button className="primary big" onClick={() => { setI(0); sayWord(order[0]); }}>Start the test</button></div>
     </div>
   );

@@ -139,7 +139,11 @@ export function saveList(st, { id, title, testDate, words }) {
   return list;
 }
 
-export const sayText = (x) => (x.s ? `${x.w}. ${x.s} ${x.w}.` : `${x.w}.`);
+// What the app says for a word: just the word. The example sentence plays only from the
+// "Use it in a sentence" button (Evan, 2026-12-11), like a teacher who reads it on request.
+export const sayText = (x) => `${x.w}.`;
+// What the "Use it in a sentence" button says: word, sentence, word (test style).
+export const sentenceText = (x) => (x.s ? `${x.w}. ${x.s} ${x.w}.` : `${x.w}.`);
 
 // Compare what she typed with the word. Case only matters for the reminder, not the score.
 export function check(word, typed) {
