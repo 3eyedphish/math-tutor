@@ -31,7 +31,9 @@ export default function Class() {
   const [settings, setSettingsRaw] = useState(load);
   const [showSettings, setShowSettings] = useState(false);
   const setSettings = (s) => { const c = cleanSettings(s); setSettingsRaw(c); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* private mode */ } };
-  const go = (id) => { setScreen(id); history.replaceState(null, "", id === "home" ? location.pathname : `#${id}`); };
+  // Keep the activity in the address bar so a refresh stays put. Previews that show the file inside a
+  // sandboxed frame (about:srcdoc, blob:) refuse to change the URL, so that part is best-effort.
+  const go = (id) => { setScreen(id); try { history.replaceState(null, "", id === "home" ? location.pathname + location.search : `#${id}`); } catch { /* sandboxed preview */ } };
   useEffect(() => { const h = () => { const id = location.hash.slice(1); setScreen(ACTIVITIES.some((a) => a.id === id) ? id : "home"); }; window.addEventListener("hashchange", h); return () => window.removeEventListener("hashchange", h); }, []);
 
   const bar = (title) => (
