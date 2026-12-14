@@ -4,7 +4,10 @@
 import { useEffect, useState, Children } from "react";
 import { beep } from "./Class.jsx";
 
-const same = (a, b) => String(a).replace(/\s+/g, " ").trim() === String(b).replace(/\s+/g, " ").trim();
+const tidy = (a) => String(a).replace(/\s+/g, " ").trim();
+const NUM = /^\d*\.?\d+$|^\d+\.$/;
+// "1.5" and "1.50" (or ".75" and "0.75") are the same answer.
+const same = (a, b) => { const x = tidy(a), y = tidy(b); return x === y || (NUM.test(x) && NUM.test(y) && Number(x) === Number(y)); };
 
 // An empty box for one number. `value` is the right answer (number or text like "3/4", "0.75", "1 5/8").
 export function Blank({ value, size = "", w }) {

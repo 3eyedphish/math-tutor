@@ -358,3 +358,57 @@ export function fibSquares(k) {
 export function seeds(count, turnDeg, spread = 1) {
   return Array.from({ length: count }, (_, k) => { const a = (k * turnDeg * Math.PI) / 180, r = spread * Math.sqrt(k + 0.5); return { k, x: r * Math.cos(a), y: r * Math.sin(a) }; });
 }
+
+// ── Famous never-ending numbers: π, e, √2, repeating decimals ────────────────
+// Things to measure round with a string. Circumference is π × diameter, rounded to the whole
+// centimetre the way a class would read it off a tape measure.
+export const CIRCLES = [
+  { id: "cookie", emoji: "🍪", name: "Cookie", d: 7 },
+  { id: "plate", emoji: "🍽️", name: "Paper plate", d: 20 },
+  { id: "clock", emoji: "🕰️", name: "Wall clock", d: 30 },
+  { id: "pizza", emoji: "🍕", name: "Large pizza", d: 35 },
+  { id: "wheel", emoji: "🚲", name: "Bike wheel", d: 60 },
+  { id: "hoop", emoji: "⭕", name: "Hula hoop", d: 70 },
+].map((c) => ({ ...c, c: Math.round(Math.PI * c.d) }));
+export function circleSteps(d, c) {
+  const three = 3 * d, left = c - three;
+  return { three, left, ratio: c / d };
+}
+// Archimedes: a polygon with n sides just inside a circle, and one just outside.
+// Distance around ÷ diameter squeezes π from both sides.
+export const ARCHIMEDES_SIDES = [6, 12, 24, 48, 96];
+export function polygonPi(n) { return { inside: n * Math.sin(Math.PI / n), outside: n * Math.tan(Math.PI / n) }; }
+// e: $1 that grows 100% in a year, paid in n equal pieces that also grow.
+export function growth(n) {
+  const steps = [1];
+  if (n <= 12) for (let i = 0; i < n; i++) steps.push(steps[i] * (1 + 1 / n));
+  return { n, total: Math.pow(1 + 1 / n, n), steps };
+}
+export const GROWTH_PIECES = [[1, "once a year"], [2, "every half year"], [4, "every season"], [12, "every month"], [52, "every week"], [365, "every day"], [8760, "every hour"], [525600, "every minute"]];
+// √2: guess and check. The side of a square with area 2.
+export function sqrtCheck(guess) { const sq = guess * guess; return { guess, sq, verdict: Math.abs(sq - 2) < 1e-9 ? "exact" : sq < 2 ? "small" : "big" }; }
+// Long division, digit by digit: n ÷ d after the decimal point, with the remainder at each step.
+export function longDivision(n, d, digits = 12) {
+  const whole = Math.floor(n / d); let r = n % d; const out = [];
+  const seen = new Map(); let repeatFrom = -1;
+  for (let i = 0; i < digits; i++) {
+    if (r === 0) break;
+    if (repeatFrom < 0 && seen.has(r)) repeatFrom = seen.get(r);
+    if (!seen.has(r)) seen.set(r, i);
+    const tens = r * 10;
+    out.push({ bring: tens, digit: Math.floor(tens / d), rem: tens % d });
+    r = tens % d;
+  }
+  if (repeatFrom < 0 && r !== 0 && seen.has(r)) repeatFrom = seen.get(r);
+  return { whole, steps: out, digits: out.map((s) => s.digit).join(""), repeatFrom };
+}
+// The famous numbers, with their first digits (checked against the real values in the tests).
+export const CONSTANTS = [
+  { id: "one", sym: "1", name: "One", value: 1, digits: "1", note: "Our ruler. Everything else is measured against it." },
+  { id: "sqrt2", sym: "√2", name: "Square root of 2", value: Math.SQRT2, digits: "1.41421356237309504880", note: "The diagonal of a 1 by 1 square." },
+  { id: "phi", sym: "φ", name: "Golden ratio (phi)", value: (1 + Math.sqrt(5)) / 2, digits: "1.61803398874989484820", note: "Fibonacci numbers divided by the one before." },
+  { id: "two", sym: "2", name: "Two", value: 2, digits: "2", note: "√2 × √2 lands exactly here." },
+  { id: "e", sym: "e", name: "Euler's number", value: Math.E, digits: "2.71828182845904523536", note: "How much $1 grows if it grows a tiny bit all the time." },
+  { id: "three", sym: "3", name: "Three", value: 3, digits: "3", note: "A hexagon in a circle goes round exactly 3 diameters." },
+  { id: "pi", sym: "π", name: "Pi", value: Math.PI, digits: "3.14159265358979323846", note: "How many diameters go once round any circle." },
+];

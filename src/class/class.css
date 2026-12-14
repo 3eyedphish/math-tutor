@@ -299,3 +299,23 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cb-frac-big { font-size: 1.25em; }
 .cb-eq-big .cb-frac-big { font-size: 1em; }
 .cb-pic .cb-food-row .cv, .cb-food-row .cv { width: auto; max-width: 100%; }
+
+/* ── Famous never-ending numbers (π, e, √2) ───────────────────────────────── */
+.cb-group-label { font-size: 1rem; margin: 1.2rem 0 0.5rem; }
+.cb-big-line { font-size: 1.35rem; font-weight: 700; line-height: 1.5; margin: 0.4rem 0; }
+.cb-money { font-size: 1.3rem; margin: 0.4rem 0; }
+.cb-money b { color: var(--good); }
+.cb-digits { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 900; letter-spacing: 0.04em; color: var(--cc); word-break: break-all; }
+.cb-guess { font-size: 2rem; font-weight: 800; text-align: center; background: #fff; border: 3px solid var(--line); border-radius: 20px; padding: 0.8rem; font-variant-numeric: tabular-nums; }
+.cb-guess-n { color: var(--ca); }
+.cb-verdict { font-size: 1.5rem; margin-top: 0.3rem; }
+.cb-verdict.v-small { color: var(--cb); } .cb-verdict.v-big { color: var(--bad); } .cb-verdict.v-exact { color: var(--good); }
+.cb-const-sym { font-size: 3.4rem; font-weight: 900; color: var(--cb); line-height: 1; font-family: Georgia, "Times New Roman", serif; }
+.cb-const-card .cb-digits { font-size: 1.1rem; }
+.cv-roll, .cv-line { width: 100%; height: auto; }
+.cv-line { max-height: 26vh; }
+.cb-line-pop { animation: pop 0.35s ease-out; transform-box: fill-box; transform-origin: center; }
+.cv-grow { max-height: 34vh; }
+.nw { white-space: nowrap; }
+.cb-const-grid { width: 100%; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1100px) { .cb-const-grid { grid-template-columns: repeat(2, 1fr); } }
