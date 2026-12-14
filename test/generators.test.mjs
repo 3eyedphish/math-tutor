@@ -50,6 +50,17 @@ function checkFractions(it, key) {
   const um = it.text.match(/^(\d+) (\w+) = \? (\w+)$/);
   if (um) { const K = { "feet inches": 12, "yards feet": 3, "yards inches": 36, "meters centimeters": 100, "kilometers meters": 1000, "kilograms grams": 1000, "liters milliliters": 1000, "hours minutes": 60, "minutes seconds": 60, "days hours": 24, "pounds ounces": 16, "gallons quarts": 4, "quarts pints": 2, "pints cups": 2, "weeks days": 7 }[`${um[2]} ${um[3]}`]; if (!K || um[1] * K !== Number(it.answer)) fail(key, `units ${it.text} ${it.answer}`); }
   if (it.visual?.kind === "lineplot" && it.visual.points.some((p) => !(p.n >= 0))) fail(key, "lineplot n");
+  // Food pictures (pizza, pie, cake, tray) must show the numbers in the question.
+  const v = it.visual;
+  const sh = it.text.match(/^(\d+) \w+ (?:is|are) shared equally by (\d+) friends/);
+  if (sh && !(v?.kind === "pies" && v.count === +sh[1] && v.slices === +sh[2] && it.answer[0] === sh[1] && +sh[1] < +sh[2])) fail(key, `share ${it.text}`);
+  const eq = it.text.match(/^Find the equivalent fraction\.\n(\d+)\/(\d+) = \?\/(\d+)$/);
+  if (eq && v?.kind === "pie" && !(v.shaded === +eq[1] && v.slices === +eq[2] && v.slices * v.cut === +eq[3] && +it.answer[0] === v.shaded * v.cut)) fail(key, `pie equiv ${it.text}`);
+  const ad = it.text.match(/^(\d+)\/(\d+) [+−] (\d+)\/(\d+) = \?$/);
+  if (ad && v?.kind === "pie" && !(v.slices === +ad[2] && v.parts.reduce((n, p) => n + p[0], 0) === Math.max(+ad[1], it.text.includes("+") ? +ad[1] + +ad[3] : 0) && v.parts.every((p) => p[0] >= 1))) fail(key, `pie add ${it.text} ${JSON.stringify(v.parts)}`);
+  const tr = it.text.match(/^A tray has (\d+) brownies in (\d+) equal columns\. \S+ gets (\d+)\/(\d+) of the tray/);
+  if (tr && !(+tr[2] === +tr[4] && v.cols === +tr[2] && v.rows * v.cols === +tr[1] && v.shadeCols === +tr[3] && v.rows * v.shadeCols === Number(it.answer))) fail(key, `tray ${it.text}`);
+  if (v?.kind === "tray" && it.skill === "decimals" && v.shadeCells > v.rows * v.cols) fail(key, "decimal cake overflow");
 }
 function checkItem(it, key) {
   const t = it.answerType;
