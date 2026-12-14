@@ -2,7 +2,7 @@
 // Each one has a picture to play with, a plain-words "why it works", and a step-by-step
 // example with empty boxes the teacher fills in with the class's answers.
 import { useEffect, useState } from "react";
-import { Blank, Walk, Why, Ask, Reveal } from "./fill.jsx";
+import { Blank, Walk, Why, Ask, Reveal, useSeq } from "./fill.jsx";
 import { FactArray, CircleStar, Fingers, NearSquare, OddSquare } from "./visuals.jsx";
 import { nineFingers, elevenTwoDigit, oddLayers, circleCorners } from "./engine.js";
 
@@ -77,7 +77,7 @@ function NineFingers() {
     <div className="cb-lesson-body">
       <p className="cb-sub">Hold up 10 fingers. To find 9 × {fold || "n"}, fold down finger number {fold || "n"}. Tap a finger.</p>
       <Fingers fold={fold} onFold={setFold} />
-      {f && <div className="cb-eq"><span>9 × {fold} = </span><span className="fg-tens-t">{f.tens}</span><span className="fg-ones-t">{f.ones}</span><span className="cb-eq-small"> ({f.tens} fingers left of the fold, {f.ones} right of it)</span></div>}
+      {f && <div className="cb-eq">9 × {fold} = ?</div>}
       {fold > 0 && (
         <Walk reset={fold}>
           <>Count the fingers to the <span className="fg-tens-t">left</span> of the folded one: <Blank value={fold - 1} />. Those are the tens.</>
@@ -99,12 +99,15 @@ function NineColumn() {
   const [shown, setShown] = useState(10);
   const [n, setN] = useState(7);
   const p = 9 * n;
+  const seq = useSeq(shown, shown);
   return (
     <div className="cb-lesson-body cb-two">
       <div className="cb-nine-col">
-        {Array.from({ length: shown }, (_, i) => { const k = i + 1, s = String(9 * k).padStart(2, "0"); return <div key={k} className="cb-nine-row"><span>9 × {k} =</span><b className="fg-tens-t">{s.slice(0, -1)}</b><b className="fg-ones-t">{s.slice(-1)}</b></div>; })}
+        {seq.controls()}
+        {Array.from({ length: shown }, (_, i) => { const k = i + 1, s = String(9 * k).padStart(2, "0"); return <div key={k} className="cb-nine-row"><span>9 × {k} =</span>{seq.box(i, 9 * k, <><b className="fg-tens-t">{s.slice(0, -1)}</b><b className="fg-ones-t">{s.slice(-1)}</b></>, 2.6)}</div>; })}
       </div>
       <div>
+        <p className="cb-sub">Fill the answers in one at a time with the class. Tap the next empty box.</p>
         <p className="cb-sub">Read the orange column down: 0, 1, 2, 3… Read the blue column down: 9, 8, 7, 6…</p>
         <Stepper value={shown} set={setShown} min={1} max={MAX} label="Rows" />
         <Stepper value={n} set={setN} min={1} max={MAX} label="9 ×" />
@@ -240,13 +243,15 @@ function Teens() {
 
 function Sixes() {
   const [n, setN] = useState(8);
+  const seq = useSeq(4);
   return (
     <div className="cb-lesson-body cb-two">
       <div>
         <div className="cb-six">
-          {[2, 4, 6, 8].map((k) => <div key={k} className="cb-six-row">6 × <b className="fg-ones-t">{k}</b> = <span className="fg-tens-t">{k / 2}</span><b className="fg-ones-t">{k}</b></div>)}
+          {[2, 4, 6, 8].map((k, i) => <div key={k} className="cb-six-row">6 × <b className="fg-ones-t">{k}</b> = {seq.box(i, 6 * k, <><span className="fg-tens-t">{k / 2}</span><b className="fg-ones-t">{k}</b></>, 2.4)}</div>)}
         </div>
-        <p className="cb-sub">6 times an even number ends in that same number, and the tens digit is half of it.</p>
+        {seq.controls()}
+        {seq.done >= 4 && <p className="cb-sub">6 times an even number ends in that same number, and the tens digit is half of it.</p>}
         <Why>
           <p>6 × n = 5 × n + one more n. When n is even, 5 × n is a whole number of tens: half of n tens (5 × 8 = 40 = 4 tens).
             Then add n itself on the end: 40 + 8 = 48. That's why the tens digit is half the number and the ones digit is the number.</p>
@@ -273,7 +278,7 @@ function Squares() {
       <div className="cb-pic"><OddSquare n={n} unit={n > 12 ? 22 : n > 8 ? 32 : 42} /></div>
       <div>
         <Stepper value={n} set={setN} min={2} max={MAX} label="n" />
-        <div className="cb-eq cb-eq-wrap">{layers.join(" + ")} = {n * n}</div>
+        <div className="cb-eq cb-eq-wrap">{layers.join(" + ")} = <Blank value={n * n} /></div>
         <Walk reset={n} title={`Get ${n} × ${n} from the square before it`}>
           <>The square before is {n - 1} × {n - 1} = <Blank value={(n - 1) ** 2} /></>
           <>The new L-shaped layer has {n - 1} + {n} squares = <Blank value={2 * n - 1} /> (the next odd number)</>
@@ -309,9 +314,9 @@ function Near() {
 
 function Circles() {
   const [n, setN] = useState(3);
-  const [step, setStep] = useState(10);
+  const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
-  useEffect(() => { setStep(10); setPlay(false); }, [n]);
+  useEffect(() => { setStep(0); setPlay(false); }, [n]);
   useEffect(() => {
     if (!play) return;
     if (step >= 10) { setPlay(false); return; }
@@ -325,13 +330,13 @@ function Circles() {
       <div>
         <div className="cb-chips">{Array.from({ length: 19 }, (_, i) => i + 1).filter((t) => t !== 10).map((t) => <button key={t} className={`cb-chip cb-chip-num ${n === t ? "on" : ""}`} onClick={() => setN(t)}>×{t}</button>)}</div>
         <div className="row">
-          <button className="cb-btn cb-primary" onClick={() => { setStep(0); setPlay(true); }}>▶ Draw it</button>
-          {step < 10 && !play && <button className="cb-btn" onClick={() => setStep(step + 1)}>Next dot ▸</button>}
-          <button className="cb-btn" onClick={() => { setPlay(false); setStep(0); }}>One dot at a time</button>
+          <button className="cb-btn cb-primary" onClick={() => { setStep(0); setPlay(true); }}>▶ Draw it all</button>
+          {step < 10 && !play && <button className="cb-btn" onClick={() => setStep(step + 1)}>👀 Show the next dot</button>}
+          <button className="cb-btn" onClick={() => { setPlay(false); setStep(0); }}>↺ Start again</button>
         </div>
         <div className="cb-mults">{mult.map((m, i) => <span key={i}>{String(m).slice(0, -1)}<b>{m % 10}</b></span>)}</div>
-        {step < 10 && !play && <div className="cb-eq">Next: {n} × {step + 1} = <Blank value={n * (step + 1)} />, so the next dot is <Blank value={(n * (step + 1)) % 10} /></div>}
-        <p className="cb-sub">The {n}s make a shape with {circleCorners(n)} corner{circleCorners(n) === 1 ? "" : "s"}.{n > 10 ? ` Same as the ${n % 10}s, because only the last digit matters.` : ""}</p>
+        {step < 10 && !play && <div className="cb-eq" key={`${n}-${step}`}>Next: {n} × {step + 1} = <Blank value={n * (step + 1)} />, so the next dot goes to <Blank value={(n * (step + 1)) % 10} onRight={() => setStep(step + 1)} /></div>}
+        {step >= 10 && <p className="cb-sub">The {n}s make a shape with {circleCorners(n)} corner{circleCorners(n) === 1 ? "" : "s"}.{n > 10 ? ` Same as the ${n % 10}s, because only the last digit matters.` : ""}</p>}
         <Why><p>Only the last digit of each answer decides where the line goes. Adding {n} each time moves the last digit forward by {n % 10} around the circle, so the line keeps jumping the same distance and makes a regular shape.</p></Why>
         <Ask>Which two tables draw the same shape? <Reveal>Pairs that add to 10: 1 & 9, 2 & 8, 3 & 7, 4 & 6. They go round in opposite directions, because the last digit of 7 × k is the last digit of 10 × k − 3 × k.</Reveal></Ask>
       </div>

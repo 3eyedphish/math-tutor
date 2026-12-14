@@ -299,3 +299,5 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cb-frac-big { font-size: 1.25em; }
 .cb-eq-big .cb-frac-big { font-size: 1em; }
 .cb-pic .cb-food-row .cv, .cb-food-row .cv { width: auto; max-width: 100%; }
+.cb-blank-wait { border-style: dotted; border-color: var(--line); background: #f8fafc; }
+.cb-nine-col > .row { font-size: 1rem; margin-bottom: 0.5rem; }

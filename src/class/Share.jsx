@@ -200,7 +200,7 @@ function Slices() {
         <FoodPick kind={kind} set={setKind} />
         <Stepper value={d} set={setD} min={1} max={12} label="Slices" />
         <Stepper value={n} set={(v) => setN(Math.min(v, d))} min={0} max={d} label="Chosen" />
-        <div className="cb-eq cb-eq-big"><Frac top={n} bot={d} big /> {cut > 1 && <>= <Frac top={n * cut} bot={d * cut} big /></>}</div>
+        <div className="cb-eq cb-eq-big"><Frac top={n} bot={d} big /> {cut > 1 && <>= <Frac top="?" bot="?" big /></>}</div>
         <div className="row">
           {[2, 3].map((k) => <button key={k} className={`cb-chip ${cut === k ? "on" : ""}`} onClick={() => setCut(cut === k ? 1 : k)}>✂️ Cut every slice into {k}</button>)}
         </div>
