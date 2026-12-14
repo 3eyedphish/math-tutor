@@ -12,13 +12,14 @@ export const STATIONS = [
   { id: "links", title: "Fact Links", emoji: "🔗", skill: "factlinks", blurb: "Use a fact you know to find one you don't." },
   { id: "double", title: "Double & Halve", emoji: "✌️", skill: "doubling", blurb: "Doubles, halves and doubling chains." },
   { id: "shapes", title: "Shape Lab", emoji: "🟦", skill: "shapes", blurb: "Arrays, stretching and scaling shapes." },
+  { id: "families", title: "Fact Families", emoji: "🏠", skill: "families", blurb: "× and ÷ houses, and 54/6 = 27/3 = 9 the class way." },
 ];
 export const STATION = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 export const GYM_SKILL_IDS = ["facts", ...STATIONS.slice(1).map((s) => s.skill)];
 export const STATION_OF_SKILL = Object.fromEntries(STATIONS.map((s) => [s.skill, s.id]));
 
 // Today's workout: warm up on facts she knows, then sprints with the other stations in between.
-const WORKOUT = ["warm", "warm", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "links", "sprint"];
+const WORKOUT = ["warm", "warm", "sprint", "links", "sprint", "families", "sprint", "double", "sprint", "shapes", "sprint", "families", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "families"];
 export function workoutPlan(kind) {
   if (kind === "workout") return [...WORKOUT];
   return Array(12).fill(kind);

@@ -46,10 +46,34 @@ for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 2000; i++) {
   for (const [w, type] of Object.entries(it.misconceptions || {})) if (String(w) !== it.answer) assert.equal(classifyError(it, w), type);
 }
 
+// 1b. Fact families: the house adds up, and the class bridge (54/6 = 27/3 = 9) shrinks to the answer.
+for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
+  const it = makeItem("families", lv, W, {});
+  assert.ok(isCorrect(it, it.answer), `families ${lv} checks`);
+  if (lv <= 2) {
+    const { top, left, right } = it.visual;
+    assert.equal(it.visual.kind, "house");
+    const [a, b] = it.fact, p = a * b;
+    assert.deepEqual(it.answer, lv === 1 ? [String(p), String(b), String(a)] : [String(b), String(b), String(b)]);
+    assert.ok(lv === 1 ? top === "?" && left === a && right === b : top === p && left === a && right === "?");
+  } else {
+    const [, a, p] = it.text.match(/^(\d+) × \? = (\d+)\n/).map(Number);
+    assert.ok(it.template.length >= 2, "at least one shrinking step");
+    assert.equal(Number(it.answer.at(-1)), p / a);
+    let [t, b] = [p, a];
+    it.template.slice(0, -1).forEach((row, k) => {
+      const bot = Number(row.post.slice(1)), top = Number(it.answer[k]);
+      assert.ok(bot < b && b % bot === 0 && t * bot === top * b, `same value: ${t}/${b} -> ${top}/${bot}`);
+      [t, b] = [top, bot];
+    });
+    assert.equal(t / b, p / a);
+  }
+}
+
 // 2. Gym skills stay out of adventures unless a grown-up turns them on, for new and old profiles.
 {
   const st = freshState();
-  for (const id of ["doubling", "factlinks", "shapes"]) assert.equal(st.skills[id].focus, "off");
+  for (const id of ["doubling", "factlinks", "shapes", "families"]) assert.equal(st.skills[id].focus, "off");
   for (let i = 0; i < 400; i++) assert.ok(!SKILL[chooseSkill(st, [])].gym);
   const old = freshState(); delete old.gym; delete old.skills.shapes; upgradeState(old);
   assert.ok(old.gym && old.gym.fastMs === 4000 && old.gym.focusTables.includes(12) && old.skills.shapes.focus === "off");

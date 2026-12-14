@@ -104,6 +104,11 @@ table.data thead th { background: color-mix(in srgb, var(--accent) 15%, transpar
 .nl-dot { fill: var(--accent); }
 .dot { fill: var(--accent); }
 .dot-alt { fill: color-mix(in srgb, var(--accent) 55%, #000); }
+.house-roof, .house-body { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.house-ball { fill: var(--card, #fff); stroke: var(--accent); stroke-width: 3; }
+.house-q { stroke-dasharray: 5 4; }
+.house-num { fill: var(--ink); font-size: 19px; font-weight: 900; font-family: var(--font); }
+.house-sign { fill: var(--ink); font-size: 12px; font-weight: 700; font-family: var(--font); opacity: 0.75; }
 .rect-shape { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 3; }
 .rect-grid { stroke: color-mix(in srgb, var(--accent) 50%, transparent); stroke-width: 1; }
 .fb-on { fill: color-mix(in srgb, var(--accent) 70%, transparent); stroke: var(--ink); stroke-width: 2; }

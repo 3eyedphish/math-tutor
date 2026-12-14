@@ -174,6 +174,7 @@ export function Visual({ v }) {
   if (v.kind === "areaModel") return <AreaModel {...v} />;
   if (v.kind === "scale") return <Scale {...v} />;
   if (v.kind === "ratio") return <Ratio {...v} />;
+  if (v.kind === "house") return <House {...v} />;
   return null;
 }
 // A grid of squares cut into coloured blocks at the split columns (12 = 10 + 2).
@@ -230,6 +231,23 @@ function Scale({ w, h, kw = 1, kh = 1, hideBig }) {
   );
 }
 // One group of a repeating pattern: a blue tiles and b gold tiles.
+// The fact family house from her class worksheet: the two factors on the roof, the product on top.
+function House({ top, left, right }) {
+  const ball = (x, y, v) => (
+    <g>
+      <circle cx={x} cy={y} r="19" className={v === "?" ? "house-ball house-q" : "house-ball"} />
+      <text x={x} y={y + 7} textAnchor="middle" className="house-num">{v}</text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 220 150" className="visual" style={{ maxHeight: 190 }} role="img" aria-label={`Fact family house: ${left} and ${right} on the roof, ${top} on top`}>
+      <polygon points="10,104 110,8 210,104" className="house-roof" />
+      <rect x="30" y="104" width="160" height="42" className="house-body" />
+      <text x="110" y="131" textAnchor="middle" className="house-sign">× and ÷ live here</text>
+      {ball(110, 46, top)}{ball(64, 82, left)}{ball(156, 82, right)}
+    </svg>
+  );
+}
 function Ratio({ a, b }) {
   const s = 30, n = a + b, W = n * s + (s / 2);
   return (
