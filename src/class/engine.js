@@ -1,9 +1,12 @@
-// Classroom board: whole-class multiplication facts (0–12) on a touch smartboard.
-// Pure logic only (decks, tricks, race scoring, patterns), so it can be tested in Node.
+// Classroom board: whole-class multiplication and division facts (0–20) on a touch smartboard,
+// plus sharing, fractions, decimals and nature's patterns.
+// Pure logic only (decks, tricks, race scoring, patterns, story problems), so it can be tested in Node.
 // Nothing here knows about students: no names, no profiles, no saving of answers.
 
-export const ALL_TABLES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-export const MULTIPLIERS = ALL_TABLES;
+export const ALL_TABLES = Array.from({ length: 21 }, (_, i) => i); // 0–20
+export const UP_TO = [10, 12, 20]; // how far each table goes: × 0 … × upTo
+export const multipliers = (upTo = 12) => Array.from({ length: upTo + 1 }, (_, i) => i);
+export const MULTIPLIERS = multipliers(12);
 
 export const DEFAULT_SETTINGS = {
   tables: [6, 7, 8, 9], // which tables the class is working on
@@ -11,12 +14,15 @@ export const DEFAULT_SETTINGS = {
   order: "mixed",        // mixed | ordered
   pace: 5,               // seconds of think time before the answer shows (0 = teacher reveals)
   count: 20,             // cards per round (0 = every fact in the tables)
+  upTo: 12,              // each table goes × 0 … × upTo (10, 12 or 20)
   trick: true,           // show the trick with the answer
   picture: true,         // show the picture with the answer
 };
 
 export const PRESETS = [
-  { id: "all", label: "All 0–12", tables: ALL_TABLES },
+  { id: "all", label: "All 0–12", tables: ALL_TABLES.slice(0, 13) },
+  { id: "all20", label: "All 0–20", tables: ALL_TABLES, upTo: 20 },
+  { id: "teens", label: "13 to 20", tables: [13, 14, 15, 16, 17, 18, 19, 20], upTo: 20 },
   { id: "easy", label: "0, 1, 2, 5, 10", tables: [0, 1, 2, 5, 10] },
   { id: "dbl", label: "2, 4, 8 (doubles)", tables: [2, 4, 8] },
   { id: "369", label: "3, 6, 9", tables: [3, 6, 9] },
@@ -46,14 +52,16 @@ export function cleanSettings(s) {
   out.count = [0, 10, 20, 30].includes(Number(out.count)) ? Number(out.count) : 20;
   out.trick = out.trick !== false; out.picture = out.picture !== false;
   out.squares = !!out.squares;
+  out.upTo = UP_TO.includes(Number(out.upTo)) ? Number(out.upTo) : 12;
   return out;
 }
 
 // Every fact in the chosen tables: [table, multiplier].
 export function factsFor(settings) {
   const s = cleanSettings(settings);
-  if (s.squares) return MULTIPLIERS.filter((n) => n >= 1).map((n) => [n, n]);
-  return s.tables.flatMap((t) => MULTIPLIERS.map((m) => [t, m]));
+  const ms = multipliers(s.upTo);
+  if (s.squares) return ms.filter((n) => n >= 1).map((n) => [n, n]);
+  return s.tables.flatMap((t) => ms.map((m) => [t, m]));
 }
 
 // One card on the board. kind: mult (7 × 8), missing (7 × ? = 56), div (56 ÷ 7).
@@ -116,6 +124,15 @@ export function trick(a, b) {
     const n = (a + b) / 2;
     return { name: "Near square", line: `${a} × ${b} is one less than ${n} × ${n}.`, steps: [`${n} × ${n} = ${n * n}`, `${n * n} − 1 = ${p}`], pic: { rows: Math.min(a, b), cols: Math.max(a, b) } };
   }
+  // Teens: split off the 10. 20 is double 10.
+  if ((a === 20 || b === 20) && a !== 10 && b !== 10) {
+    const n = a === 20 ? b : a;
+    return { name: "Twenties", line: `20 × ${n} is double 10 × ${n}.`, steps: [`10 × ${n} = ${10 * n}`, `Double ${10 * n} = ${p}`], pic: { rows: n, cols: 20, split: 10 } };
+  }
+  if ((a >= 13 || b >= 13) && ![0, 1, 2, 10, 11].includes(a) && ![0, 1, 2, 10, 11].includes(b)) {
+    const t = Math.max(a, b), n = Math.min(a, b), k = t - 10;
+    return { name: "Teens", line: `${t} = 10 + ${k}, so ${t} × ${n} = 10 × ${n} + ${k} × ${n}.`, steps: [`10 × ${n} = ${10 * n}`, `${k} × ${n} = ${k * n}`, `${10 * n} + ${k * n} = ${p}`], pic: { rows: n, cols: t, split: 10 } };
+  }
   // Teach with the table that has the neatest trick.
   const order = [10, 11, 9, 5, 2, 4, 12, 6, 8, 3, 7];
   const t = order.find((k) => k === a || k === b);
@@ -157,11 +174,11 @@ export function raceTimeUp(race) {
 }
 
 // What a team has typed so far (no leading zeros, at most 3 digits).
-export function typeKey(v, k) {
+export function typeKey(v, k, max = 3) {
   if (k === "⌫") return v.slice(0, -1);
   if (!/^\d$/.test(k)) return v;
   if (v === "0") return k;
-  return v.length >= 3 ? v : v + k;
+  return v.length >= max ? v : v + k;
 }
 
 // ── Patterns ────────────────────────────────────────────────────────────────
@@ -192,4 +209,152 @@ export const oddLayers = (n) => Array.from({ length: n }, (_, i) => 2 * i + 1);
 export function elevenTwoDigit(n) {
   const t = Math.floor(n / 10), o = n % 10, mid = t + o;
   return { t, o, mid, carry: mid >= 10, product: 11 * n };
+}
+
+// ── Division, sharing, fractions, decimals ─────────────────────────────────
+export const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+export function simplify(n, d) { const g = gcd(n, d) || 1; return [n / g, d / g]; }
+
+// The fact family "house" from the worksheet: two factors on the roof, the product on top.
+export function factFamily(a, b) {
+  const p = a * b;
+  const rows = [[a, "×", b, p], [b, "×", a, p], [p, "÷", a, b], [p, "÷", b, a]];
+  // When the factors match (6 × 6) the family only has two different facts.
+  return a === b ? [rows[0], rows[2]] : rows;
+}
+
+// The teacher's bridge: 6 × ? = 54  →  ? = 54 / 6, and halving the top and the bottom
+// keeps the same answer (54/6 = 27/3), like cutting every slice in half.
+export function missingFactorSteps(a, p) {
+  const steps = [{ top: p, bot: a }];
+  let [t, b] = [p, a];
+  for (const k of [2, 3, 5, 7]) while (t % k === 0 && b % k === 0 && b > 1) { t /= k; b /= k; steps.push({ top: t, bot: b, by: k }); }
+  return { answer: p / a, steps };
+}
+
+// Share `items` whole pizzas (cakes, pies) fairly between `people`.
+// Each person gets items / people: whole ones first, then the leftovers cut into `people` slices.
+export function share(items, people) {
+  const whole = Math.floor(items / people), rem = items % people;
+  const [rn, rd] = simplify(rem, people);
+  return { items, people, whole, rem, each: items / people, frac: rem ? [rn, rd] : null, decimal: decimalOf(items, people) };
+}
+
+// A fraction as a decimal, when it ends (denominators made of 2s and 5s). Otherwise null.
+export function decimalOf(n, d) {
+  let [, dd] = simplify(n, d);
+  while (dd % 2 === 0) dd /= 2;
+  while (dd % 5 === 0) dd /= 5;
+  if (dd !== 1) return null;
+  return String(Math.round((n / d) * 10000) / 10000);
+}
+// Fraction of a number: 3/4 of 12 = (12 ÷ 4) × 3.
+export function fractionOf(n, d, whole) { const one = whole / d; return { one, result: one * n, ok: Number.isInteger(one) }; }
+
+// Friendly fractions for the decimals lesson: tenths, then halves, fifths, quarters.
+export const DECIMAL_FRACTIONS = [[1, 10], [3, 10], [7, 10], [1, 2], [1, 5], [2, 5], [1, 4], [3, 4], [1, 100], [25, 100], [9, 100], [3, 2]];
+
+// Story problems with pizza, cake and pie. Each has words, a picture, the answer and the steps.
+// kind: share (÷), groups (×), fraction (part of a whole), leftover (fraction answer), decimal.
+const NAMES = ["the class", "the team", "a family", "the art club", "the chess club", "our table"];
+const FOODS = [
+  { one: "pizza", many: "pizzas", piece: "slices", shape: "pizza" },
+  { one: "pie", many: "pies", piece: "slices", shape: "pie" },
+  { one: "round cake", many: "round cakes", piece: "slices", shape: "cake" },
+  { one: "tray of brownies", many: "trays of brownies", piece: "squares", shape: "tray" },
+];
+export const STORY_KINDS = ["share", "groups", "fraction", "leftover", "decimal"];
+export function storyProblem(kind, rng = makeRng()) {
+  const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  const int = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const f = pick(FOODS), who = pick(NAMES);
+  if (kind === "share") {
+    const per = pick([6, 8, 10, 12]), pizzas = int(2, 5), people = pick([2, 3, 4, 5, 6, 8].filter((k) => (per * pizzas) % k === 0 && k <= per * pizzas));
+    const total = per * pizzas, each = total / people;
+    return { kind, food: f, text: `${cap(who)} orders ${pizzas} ${f.many}. Each one is cut into ${per} ${f.piece}. ${people} friends share them equally. How many ${f.piece} does each friend get?`, answer: String(each), unit: f.piece,
+      steps: [`${pizzas} × ${per} = ${total} ${f.piece} in all`, `${total} ÷ ${people} = ${each}`, `Check: ${people} × ${each} = ${total}`], pic: { type: "pies", shape: f.shape, count: pizzas, slices: per, people } };
+  }
+  if (kind === "groups") {
+    const per = pick([4, 6, 8, 12]), n = int(3, 8), total = per * n;
+    return { kind, food: f, text: `Every ${f.one} is cut into ${per} ${f.piece}. How many ${f.piece} are in ${n} ${f.many}?`, answer: String(total), unit: f.piece,
+      steps: [`${n} groups of ${per}`, `${n} × ${per} = ${total}`, `Turn it around: ${total} ÷ ${per} = ${n} ${f.many}`], pic: { type: "pies", shape: f.shape, count: n, slices: per } };
+  }
+  if (kind === "fraction") {
+    // A rectangular sheet cake or tray: d columns, k rows. n/d of it is n whole columns.
+    const d = pick([3, 4, 5, 6, 8]), k = int(2, 4), n = int(1, d - 1), whole = d * k;
+    const tray = pick([{ one: "sheet cake", piece: "pieces" }, { one: "tray of brownies", piece: "squares" }, { one: "pan of cornbread", piece: "pieces" }]);
+    return { kind, food: tray, text: `A ${tray.one} is cut into ${whole} ${tray.piece}: ${k} rows of ${d}. The class eats ${n}/${d} of it. How many ${tray.piece} is that?`, answer: String(k * n), unit: tray.piece,
+      steps: [`1/${d} of ${whole}: ${whole} ÷ ${d} = ${k}`, `${n}/${d} is ${n} of those: ${n} × ${k} = ${k * n}`, `In the picture: ${n} of the ${d} columns`], pic: { type: "tray", rows: k, cols: d, shade: n } };
+  }
+  if (kind === "leftover") {
+    const people = pick([2, 3, 4, 5, 6, 8]), items = int(1, people * 2 + 1);
+    const s = share(items, people);
+    const ans = s.frac ? (s.whole ? `${s.whole} ${s.frac[0]}/${s.frac[1]}` : `${s.frac[0]}/${s.frac[1]}`) : String(s.whole);
+    return { kind, food: f, text: `${people} friends share ${items} ${items === 1 ? f.one : f.many} equally. How much does each friend get?`, answer: ans, unit: items / people > 1 ? f.many : f.one,
+      steps: [`${items} ÷ ${people} = ${items}/${people}`, s.whole ? `${s.whole} whole each, then ${s.rem} left over` : `Not enough for a whole one each`, s.rem ? `Cut each leftover into ${people}: each friend gets ${s.rem} piece${s.rem > 1 ? "s" : ""} of 1/${people}` : `Nothing left over`, `Each gets ${ans}${s.decimal ? ` = ${s.decimal}` : ""}`],
+      pic: { type: "share", shape: f.shape, items, people } };
+  }
+  // decimal
+  const [n, d] = pick([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 10], [3, 10], [7, 10], [9, 10]]);
+  const dec = decimalOf(n, d);
+  return { kind, food: f, text: `${cap(who)} eats ${n}/${d} of a ${f.one}. Write that as a decimal.`, answer: dec, unit: `of the ${f.one}`,
+    steps: d === 10 ? [`${n} tenths = 0.${n}`] : [`Cut it into 10 equal ${f.piece} instead: ${n}/${d} = ${(n * 10) / d}/10`, `${(n * 10) / d} tenths = ${dec}`], pic: { type: "fraction", shape: f.shape, n: (n * 10) / d, d: 10 } };
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+// ── Nature's numbers ────────────────────────────────────────────────────────
+// Fibonacci: each number is the two before it added together.
+export function fibonacci(n) { const f = [1, 1]; while (f.length < n) f.push(f[f.length - 1] + f[f.length - 2]); return f.slice(0, n); }
+// Divide each Fibonacci number by the one before: the answers close in on the golden ratio, 1.618…
+export const PHI = (1 + Math.sqrt(5)) / 2;
+export function goldenSteps(n) { const f = fibonacci(n + 1); return f.slice(1).map((v, i) => ({ top: v, bot: f[i], ratio: v / f[i] })); }
+// The golden angle: a full turn split in the golden ratio. Sunflowers place each new seed this far round.
+export const GOLDEN_ANGLE = 360 - 360 / PHI; // ≈ 137.5°
+// The Fibonacci squares laid out in a spiral (right, up, left, down…), each with a quarter-circle
+// arc that joins the last one. Screen coordinates (y goes down).
+export function fibSquares(k) {
+  const f = fibonacci(k), sq = [];
+  let box = { x: 0, y: 0, w: 0, h: 0 };
+  f.forEach((s, i) => {
+    let x, y;
+    if (i === 0) { x = 0; y = 0; }
+    else {
+      const dir = (i - 1) % 4; // right, up, left, down
+      if (dir === 0) { x = box.x + box.w; y = box.y; }
+      else if (dir === 1) { x = box.x; y = box.y - s; }
+      else if (dir === 2) { x = box.x - s; y = box.y; }
+      else { x = box.x; y = box.y + box.h; }
+    }
+    sq.push({ x, y, s });
+    const x0 = Math.min(box.x, x), y0 = Math.min(box.y, y);
+    const x1 = Math.max(box.x + box.w, x + s), y1 = Math.max(box.y + box.h, y + s);
+    box = i === 0 ? { x, y, w: s, h: s } : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  });
+  // Pick each arc's centre so the curve runs on from the previous one.
+  const corners = ({ x, y, s }) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  for (const start of corners(sq[0])) {
+    let from = start, ok = true; const arcs = [];
+    for (const q of sq) {
+      const cs = corners(q), fi = cs.findIndex((c) => eq(c, from));
+      if (fi < 0) { ok = false; break; }
+      // Centre is a neighbour corner of `from`; the arc ends at the corner across from `from` around it.
+      let found = null;
+      for (const ci of [(fi + 1) % 4, (fi + 3) % 4]) {
+        const c = cs[ci], to = cs[(ci + (ci === (fi + 1) % 4 ? 1 : 3)) % 4];
+        const next = sq[arcs.length + 1];
+        if (!next || corners(next).some((p) => eq(p, to))) { found = { c, to }; break; }
+      }
+      if (!found) { ok = false; break; }
+      const u = [from[0] - found.c[0], from[1] - found.c[1]], v = [found.to[0] - found.c[0], found.to[1] - found.c[1]];
+      arcs.push({ from, to: found.to, c: found.c, sweep: u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0 });
+      from = found.to;
+    }
+    if (ok) return { squares: sq, arcs, box };
+  }
+  return { squares: sq, arcs: [], box };
+}
+// Sunflower seeds: seed k sits at angle k × turn, further out as k grows.
+export function seeds(count, turnDeg, spread = 1) {
+  return Array.from({ length: count }, (_, k) => { const a = (k * turnDeg * Math.PI) / 180, r = spread * Math.sqrt(k + 0.5); return { k, x: r * Math.cos(a), y: r * Math.sin(a) }; });
 }
