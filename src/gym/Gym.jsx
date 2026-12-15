@@ -15,6 +15,8 @@ const CHEERS = ["Strong!", "Nice rep!", "You got it!", "Boom!", "Smooth!", "Math
 const NOT_QUITE = ["Not quite!", "Good try!", "Almost!"];
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const emptyResponse = (p) => (p.answerType === "multi" ? [] : p.answerType === "blanks" ? p.answer.map(() => "") : "");
+// Baker's workout reps that are skills rather than stations.
+const EXTRA_STATION = { convert: { emoji: "🌍", title: "Metric ↔ US Kitchen", blurb: "Spoons, cups, ounces and grams in metric." }, ratio: { emoji: "🍞", title: "Baker's Ratios", blurb: "For every, and per 100 g of flour." } };
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 
 // The Math Gym: quick workouts that make fact relationships automatic.
@@ -64,8 +66,8 @@ export default function Gym({ profile, state, world, persist, onClose }) {
   }, [state, world, startItem]);
 
   const start = (k) => {
-    const due = gymDue(state).filter((m) => k === "workout" || STATION[k].skill === m.skill);
-    queue.current = [...due.map((m) => ({ retry: m.id })), ...workoutPlan(k).map((station) => ({ station }))];
+    const due = gymDue(state).filter((m) => k === "workout" || (k === "bake" ? ["measure", "scale"].includes(m.skill) : STATION[k].skill === m.skill));
+    queue.current = [...due.map((m) => ({ retry: m.id })), ...workoutPlan(k, state).map((station) => ({ station }))];
     sess.current = { kind: k, reps: 0, clean: 0, fast: 0, stars: 0, strong: [], keys: [], lessons: 0, times: [] };
     setKind(k); setIdx(0); setPhase("rep"); load(0);
   };
@@ -165,6 +167,8 @@ export default function Gym({ profile, state, world, persist, onClose }) {
         <MuscleMap state={state} />
         <button className="primary big" onClick={() => start("workout")}>Start today's workout 🏋️</button>
         <p className="fine center">About 5 minutes: a warm-up, fact sprints, and a bit of every station.</p>
+        <button className="ghost big" onClick={() => start("bake")}>🧁 Baker's workout</button>
+        <p className="fine center">Kitchen measuring, recipe scaling and a little metric. About 4 minutes.</p>
         <div className="gym-stations">
           {STATIONS.map((s) => (
             <button key={s.id} className="gym-station" onClick={() => start(s.id)}>
@@ -200,7 +204,7 @@ export default function Gym({ profile, state, world, persist, onClose }) {
   }
 
   if (!item) return <div className="card center">Loading…</div>;
-  const st = STATION[item.station] || STATION.sprint;
+  const st = STATION[item.station] || EXTRA_STATION[item.station] || STATION.sprint;
   const done = !!feedback;
   const sprint = item.station === "sprint";
   const showPic = item.visual && (item.showVisual || shown || helpOpen || feedback?.kind === "reveal");

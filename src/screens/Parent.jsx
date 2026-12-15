@@ -16,6 +16,7 @@ import { AVATARS } from "./Profiles.jsx";
 import LittlePanel from "../little/LittlePanel.jsx";
 import VoicePicker from "../spell/VoicePicker.jsx";
 import { isLittle, setStage } from "../little/engine.js";
+import BakePanel from "../bake/BakePanel.jsx";
 import ReportPanel from "../report/ReportPanel.jsx";
 
 // A multiplication gate keeps kids out of the grown-up area.
@@ -68,7 +69,7 @@ export default function Parent({ profile, state, persist, onClose, onProfileChan
   return (
     <div className="card wide">
       <div className="row between"><h2>{profile.avatar} {profile.name}: grown-up view</h2><button className="ghost small" onClick={onClose}>Done</button></div>
-      <div className="tabs">{(isLittle(state) ? ["little", "settings"] : ["study", "spelling", "print", "progress", "misses", "styles", "facts", "focus", "settings"]).map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{{ little: "Little learner", study: "Study mode", spelling: "Spelling", print: "🖨️ Print / PDF", progress: "Skills", styles: "Teaching styles", misses: "Mistakes", facts: "Times tables", focus: "Focus skills", settings: "Settings" }[t]}</button>)}</div>
+      <div className="tabs">{(isLittle(state) ? ["little", "settings"] : ["study", "spelling", "print", "progress", "misses", "styles", "facts", "bake", "focus", "settings"]).map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{{ little: "Little learner", study: "Study mode", spelling: "Spelling", print: "🖨️ Print / PDF", progress: "Skills", styles: "Teaching styles", misses: "Mistakes", facts: "Times tables", bake: "🧁 Baker", focus: "Focus skills", settings: "Settings" }[t]}</button>)}</div>
 
       {tab === "progress" && (
         <table className="ptable">
@@ -102,6 +103,7 @@ export default function Parent({ profile, state, persist, onClose, onProfileChan
       {tab === "misses" && <Mistakes state={state} />}
       {tab === "print" && <ReportPanel profile={profile} state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
       {tab === "little" && <LittlePanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
+      {tab === "bake" && <BakePanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} />}
       {tab === "focus" && <div className="ms-root ms-inline"><FocusPanel st={state} /></div>}
       {tab === "facts" && <><div className="study-banner">🏫 <b>Classroom board</b> for the smartboard at school: <a href="/class/" target="_blank" rel="noopener">{location.host}/class/</a><div className="fine">Whole-class flash facts, team tug of war, number tricks and pictures. No sign-in, no student data, nothing saved to this account.</div></div><FactGrid facts={state.facts} /><GymPanel state={state} persist={(s) => { persist(s); force((x) => x + 1); }} /></>}
       {tab === "settings" && (
@@ -247,9 +249,9 @@ function StudyPlan({ state, persist }) {
   const through = st.through ?? covered;
   const unit = UNIT[st.unit] || UNITS[1];
   const lessons = unitLessons(unit.id, through);
-  const chosen = st.lessons?.length ? st.lessons : lessons.map((l) => l.id);
+  const chosen = st.lessons?.length ? st.lessons : lessons.filter((l) => !l.bake).map((l) => l.id);
   const save = (patch) => { state.study = { ...st, ...patch }; persist(state); };
-  const toggle = (id) => { const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]; save({ lessons: next.length === lessons.length ? [] : next }); };
+  const toggle = (id) => { const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]; save({ lessons: next.length === lessons.filter((l) => !l.bake).length && !next.some((x) => lessons.find((l) => l.id === x)?.bake) ? [] : next }); };
   const setCovered = (n) => { setCoveredThrough(state, n); persist(state); };
   const later = SKILLS.filter((s) => s.topic > covered);
   return (

@@ -10,7 +10,7 @@ import { studyRanges, clampLevel } from "./units.js";
 const START_LEVEL = { doubling: 1, factlinks: 1, shapes: 1, families: 1, mental: 2, facts: 3, division: 1, rounding: 2, estimate: 1, add: 3, subtract: 3, missing: 1, placevalue: 2, tables: 1, words: 1, area: 1, properties: 1, compare: 1, multiply: 1 };
 // The class starts the year on Topic 1; skills from later topics stay off until a grown-up moves this on.
 export const DEFAULT_COVERED = 2;
-export const topicOn = (s, through) => !s.gym && !s.lab && (!s.topic || s.topic <= through);
+export const topicOn = (s, through) => !s.gym && !s.lab && !s.bake && (!s.topic || s.topic <= through);
 
 export function freshState() {
   return {
@@ -30,15 +30,19 @@ export function freshState() {
     pendingLesson: {}, // skill -> lesson waiting to be judged by the next 3 answers
     lessonLog: [],
     gym: freshGym(), // Math Gym: fact fluency (speed + accuracy) and settings
+    bake: freshBake(), // Baker track: settings, chapter progress, recipe cards and Notebook pages
   };
 }
 // Math Gym: per-fact fluency ("7x12" -> { n, ok, streak, best, last }), the speed goal and the
 // tables that get extra reps (12s by default: her known weak spot).
 export const freshGym = () => ({ facts: {}, fastMs: 4000, focusTables: [12], sessions: 0, log: [] });
+// Baker track: which unit system pictures lead with, where baker problems appear (off | bakery | always),
+// chapter progress, earned recipe cards and Notebook pages, and the name Stella gave the starter jar.
+export const freshBake = () => ({ system: "both", inAdventures: "bakery", inWorkout: false, chapters: {}, notebook: [], recipes: [], unlockAll: false, buddyName: "Levi" });
 // Older saved states get the newer fields.
 export function upgradeState(st) {
   const f = freshState();
-  for (const key of ["mistakes", "lessonBandit", "pendingLesson", "lessonLog", "study", "gym"]) if (st[key] === undefined) st[key] = f[key];
+  for (const key of ["mistakes", "lessonBandit", "pendingLesson", "lessonLog", "study", "gym", "bake"]) if (st[key] === undefined) st[key] = f[key];
   if (st.coveredThrough === undefined) st.coveredThrough = DEFAULT_COVERED;
   for (const s of SKILLS) if (!st.skills[s.id]) st.skills[s.id] = { ...f.skills[s.id], focus: topicOn(s, st.coveredThrough) ? "normal" : "off" };
   return st;
@@ -61,10 +65,20 @@ export const mastery = (st, id) => {
   return Math.min(1, (k.level - 1 + acc) / max);
 };
 
+// Baker skills start "off". Grown-ups choose where they appear: never, only in the Bakery world, or always.
+export function bakeAllowed(st, s) {
+  const f = st.skills[s.id].focus;
+  if (!s.bake) return f !== "off";
+  const where = st.bake?.inAdventures || "bakery";
+  if (where === "off") return false;
+  if (f !== "off" || where === "always") return true;
+  return where === "bakery" && st.worldId === "bakery" && !(s.id === "bakeScience");
+}
+
 // ── Choosing what to practise next ──────────────────────────────────────────
 export function chooseSkill(st, recentSkills) {
   const ranges = studyRanges(st);
-  const pool = ranges ? SKILLS.filter((s) => ranges[s.id]) : SKILLS.filter((s) => !s.lab && st.skills[s.id].focus !== "off");
+  const pool = ranges ? SKILLS.filter((s) => ranges[s.id]) : SKILLS.filter((s) => !s.lab && bakeAllowed(st, s));
   const weights = pool.map((s) => {
     const k = st.skills[s.id];
     if (recentSkills.slice(-2).includes(s.id)) return 0.02; // interleave: avoid back-to-back repeats
@@ -134,7 +148,7 @@ export function chooseApproach(st, item, recentApproaches) {
 // A missed question that's due for its second chance, if any.
 export function dueReview(st, recentSkills) {
   const ranges = studyRanges(st);
-  const allowed = (sk) => !SKILL[sk]?.lab && (ranges ? !!ranges[sk] : st.skills[sk]?.focus !== "off");
+  const allowed = (sk) => !SKILL[sk]?.lab && (ranges ? !!ranges[sk] : (SKILL[sk]?.bake ? bakeAllowed(st, SKILL[sk]) : st.skills[sk]?.focus !== "off"));
   return st.mistakes.find((m) => m.status === "open" && m.dueAt <= st.counter && allowed(m.skill) && !recentSkills.slice(-1).includes(m.skill)) || null;
 }
 export function reviewItem(st, m, theme) {

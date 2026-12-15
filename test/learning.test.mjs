@@ -111,7 +111,7 @@ expect(classifyError({ answerType: "number", answer: "352" }, "253") === "digitO
   expect(r.facts && r.area && r.placevalue && r.add && r.multiply && r.mult2 && !r.divide1 && !r.decimals, "inventory through 4 covers review + units 1-4 only");
   st.study.through = 16;
   expect(studyRanges(st).geometry && studyRanges(st).decimals, "end-of-year inventory covers all topics");
-  expect(unitLessons("inv", 16).length === UNITS.reduce((n, u) => n + u.lessons.length, 0) + 5, "inventory lesson count");
+  expect(unitLessons("inv", 16).length === UNITS.reduce((n, u) => n + u.lessons.filter((l) => !l.bake).length, 0) + 5, "inventory lesson count");
 }
 // 8. Decimal answers.
 {
@@ -119,6 +119,20 @@ expect(classifyError({ answerType: "number", answer: "352" }, "253") === "digitO
   expect(isCorrect(it, "0.5") && isCorrect(it, ".5") && isCorrect(it, "0.50") && !isCorrect(it, "5") && !isCorrect(it, "0.05"), "decimal normalisation");
   expect(answerText({ answerType: "number", answer: "4.71" }) === "4.71", "decimal answer text");
   expect(isCorrect({ answerType: "number", answer: "1200" }, "1,200") && isCorrect({ answerType: "number", answer: "21r1" }, "21r1"), "whole numbers still check");
+}
+
+// 9. Baker track skills start off, stay off when the class moves on, and old saved states get st.bake.
+{
+  const bake = SKILLS.filter((x) => x.bake);
+  expect(bake.length >= 2, "bake skills are registered");
+  const st = freshState();
+  expect(bake.every((x) => st.skills[x.id].focus === "off"), "bake skills start off");
+  expect(st.bake && st.bake.inAdventures === "bakery" && st.bake.buddyName === "Levi", "fresh state has bake settings");
+  setCoveredThrough(st, 16);
+  expect(bake.every((x) => st.skills[x.id].focus === "off"), "setCoveredThrough leaves bake skills off");
+  for (let i = 0; i < 300; i++) { const sk = chooseSkill(st, []); expect(!SKILLS.find((x) => x.id === sk).bake, `chose baker skill ${sk} while off`); }
+  const old = upgradeState({ ...freshState(), bake: undefined });
+  expect(old.bake && old.bake.chapters && Array.isArray(old.bake.notebook), "upgradeState adds st.bake");
 }
 
 console.log("misconceptions checked:", JSON.stringify(named));

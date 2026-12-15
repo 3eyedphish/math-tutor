@@ -17,6 +17,7 @@ const REVIEW = {
   ],
 };
 const L = (name, skills) => ({ name, skills }); // a lesson without a known school number
+const B = (name, skills) => ({ name: "🧁 " + name, skills, bake: true }); // optional baker lesson (not part of the school inventory)
 
 export const UNITS = [
   {
@@ -94,10 +95,12 @@ export const UNITS = [
     L("Add and subtract with the same denominator", { fracAdd: [1, 2] }),
     L("Add mixed numbers", { fracAdd: [3, 3] }),
     L("Subtract mixed numbers", { fracAdd: [4, 4] }),
+    B("Baker: cups and spoons", { measure: [3, 3] }),
   ] },
   { id: "u10", name: "Unit 10", title: "Multiply fractions by whole numbers", topic: 10, lessons: [
     L("Fractions as groups of unit fractions", { fracMult: [1, 1] }),
     L("Multiply a fraction by a whole number", { fracMult: [2, 3] }),
+    B("Baker: scale a recipe", { scale: [2, 4] }),
   ] },
   { id: "u11", name: "Unit 11", title: "Data and line plots", topic: 11, lessons: [
     L("Read a line plot", { linePlot: [1, 2] }),
@@ -108,11 +111,16 @@ export const UNITS = [
     L("Compare decimals", { decimals: [2, 2] }),
     L("Add tenths and hundredths", { decimals: [3, 3] }),
     L("Money", { decimals: [4, 4] }),
+    B("Baker: prices and profit", { bakeShop: [1, 4] }),
+    B("Baker: weigh in grams", { measure: [4, 4] }),
   ] },
   { id: "u13", name: "Unit 13", title: "Measurement", topic: 13, lessons: [
     L("Change big units into small units", { measurement: [1, 2] }),
     L("Measurement word problems", { measurement: [3, 3] }),
     L("Area and perimeter", { area: [2, 4] }),
+    B("Baker: kitchen units", { measure: [1, 2], convert: [1, 2] }),
+    B("Baker: oven and timer", { bakeTime: [1, 3] }),
+    B("Baker: pan sizes", { pans: [1, 3] }),
   ] },
   { id: "u14", name: "Unit 14", title: "Patterns", topic: 14, lessons: [
     L("Number patterns and rules", { patterns: [1, 2] }),
@@ -133,7 +141,7 @@ export const UNITS = [
 // The inventory exam (start and end of the year) mixes every topic so far.
 export const INVENTORY = { id: "inv", name: "Inventory", title: "A mix of everything so far", topic: 99 };
 const REVIEW_UNIT = { ...REVIEW, lessons: REVIEW.lessons.map((l) => ({ ...l, code: "" })) };
-export const inventoryLessons = (through) => [REVIEW_UNIT, ...UNITS.filter((u) => u.topic <= through)].flatMap((u) => u.lessons.map((l) => ({ ...l, unit: u.name })));
+export const inventoryLessons = (through) => [REVIEW_UNIT, ...UNITS.filter((u) => u.topic <= through)].flatMap((u) => u.lessons.filter((l) => !l.bake).map((l) => ({ ...l, unit: u.name })));
 export const TOPIC_NAME = Object.fromEntries(UNITS.map((u) => [u.topic, u.title]));
 export const UNIT = Object.fromEntries([...UNITS, INVENTORY].map((u) => [u.id, u]));
 // The lessons a unit choice offers. Inventory: every lesson through `through`.
@@ -144,7 +152,7 @@ export function activeStudy(st) {
   const s = st.study;
   if (!s?.on || !UNIT[s.unit]) return null;
   const through = s.through ?? st.coveredThrough ?? 2;
-  const lessons = unitLessons(s.unit, through).filter((l) => !s.lessons?.length || s.lessons.includes(l.id));
+  const lessons = unitLessons(s.unit, through).filter((l) => (s.lessons?.length ? s.lessons.includes(l.id) : !l.bake)); // baker lessons only when ticked
   const u = UNIT[s.unit];
   const title = s.unit === "inv" ? `Everything through ${UNITS.find((x) => x.topic === through)?.name || "Unit " + through}` : u.title;
   return lessons.length ? { ...s, lessonList: lessons, unitName: u.name, unitTitle: title } : null;

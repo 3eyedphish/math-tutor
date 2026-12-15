@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { fibonacci, goldenSteps, fibSquares, seeds, PHI, GOLDEN_ANGLE } from "./engine.js";
 import { Blank, Walk, Why, Ask, Reveal, Frac } from "./fill.jsx";
 import { Stepper } from "./Tricks.jsx";
+import * as PHOTOS from "./photos/index.js";
 import { PiRoll, PiSqueeze, EGrow, RootTwo, Repeating, FamousLine } from "./Constants.jsx";
 
 export const NATURE = [
@@ -206,14 +207,15 @@ function Sunflower() {
   );
 }
 
+// Real photos (public domain or CC0, Wikimedia Commons) so the class counts real petals and spirals.
 const COUNTS = [
-  { emoji: "🌸", name: "Lily (and iris)", n: 3, what: "petals" },
-  { emoji: "🌼", name: "Buttercup", n: 5, what: "petals" },
-  { emoji: "🌺", name: "Cosmos", n: 8, what: "petals, often" },
-  { emoji: "🌻", name: "Black-eyed Susan", n: 13, what: "petals, often" },
-  { emoji: "🌲", name: "Pinecone", n: 8, what: "spirals one way, 13 the other (often)" },
-  { emoji: "🍍", name: "Pineapple", n: 8, what: "spirals one way, 13 the other (often)" },
-  { emoji: "🌻", name: "Sunflower head", n: 34, what: "spirals one way, 55 the other (often)" },
+  { photo: PHOTOS.trillium, name: "Trillium", n: 3, what: "petals", credit: "Cbaile19, CC0" },
+  { photo: PHOTOS.buttercup, name: "Buttercup", n: 5, what: "petals", credit: "Cbaile19, CC0" },
+  { photo: PHOTOS.cosmos, name: "Cosmos", n: 8, what: "petals, often", credit: "Kryesmin, CC0" },
+  { photo: PHOTOS.blackEyedSusan, name: "Black-eyed Susan", n: 13, what: "petals, often", credit: "E. Tramontana/USFWS, public domain" },
+  { photo: PHOTOS.pinecone, name: "Pinecone", n: 8, what: "spirals one way, 13 the other (often)", credit: "RoRo, CC0" },
+  { photo: PHOTOS.pineapple, name: "Pineapple", n: 8, what: "spirals one way, 13 the other (often)", credit: "Wilfredo Rodríguez, CC0" },
+  { photo: PHOTOS.sunflower, name: "Sunflower head", n: 34, what: "spirals one way, 55 the other (often)", credit: "Morgan Sessions, CC0" },
 ];
 function Count() {
   const f = fibonacci(11);
@@ -223,10 +225,11 @@ function Count() {
       <div className="cb-count-grid">
         {COUNTS.map((c) => (
           <div key={c.name} className="cb-count-card">
-            <span className="cb-tile-emoji">{c.emoji}</span>
+            <img className="cb-count-photo" src={c.photo} alt={c.name} draggable="false" />
             <b>{c.name}</b>
             <span className="cb-count-n"><Blank value={c.n} /></span>
             <span className="cb-fine">{c.what}</span>
+            <span className="cb-credit">Photo: {c.credit}</span>
           </div>
         ))}
       </div>

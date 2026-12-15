@@ -506,6 +506,7 @@ function multiply(level) {
 import { mult2, divide1, operations, factors, fracEquiv, fracAdd, fracMult, linePlot, decimals, measurement, patterns, angles, geometry } from "./skills2.js";
 import { GYM_SKILLS } from "./gymskills.js";
 import { LAB_SKILLS } from "./labskills.js";
+import { BAKE_SKILLS } from "./bakeskills.js";
 
 // topic: the enVision Grade 4 topic the skill belongs to. Skills without one are
 // review from earlier grades and are always available. Skills with a topic later
@@ -541,6 +542,8 @@ export const SKILLS = [
   { id: "geometry", name: "Lines & Shapes", emoji: "🔷", maxLevel: 3, gen: geometry, topic: 16 },
   // Math Gym skills (gym: true) are practised in the gym and stay out of adventures unless a grown-up turns them on.
   ...GYM_SKILLS,
+  // Baker track skills (bake: true) stay off until a grown-up turns them on, or Stella is in the Bakery world.
+  ...BAKE_SKILLS,
   // Thinking Lab skills (lab: true) use answer types only the Lab can show, so they never join adventures.
   ...LAB_SKILLS,
 ];
