@@ -43,6 +43,7 @@ export function describePicture(v) {
   if (v.kind === "pie") return `A round ${v.food || "pizza"} cut into ${v.slices} equal slices${v.parts ? `: ${v.parts.map(([n]) => n).join(" slices in one colour, ")} slices in another colour` : `, ${v.shaded} of them shaded`}${v.cut > 1 ? `, with dashed lines cutting every slice into ${v.cut} smaller pieces (${v.slices * v.cut} pieces in all)` : ""}.`;
   if (v.kind === "pies") return `${v.count} ${v.food || "pizza"}s, each cut into ${v.slices} equal slices. In every one, each slice is a different colour: one colour per person sharing.`;
   if (v.kind === "tray") return `A tray of ${v.food === "cake" ? "cake pieces" : "brownies"}: ${v.rows} rows by ${v.cols} columns${v.shadeCols ? `, with the first ${v.shadeCols} columns shaded` : v.shadeCells != null ? `, with ${v.shadeCells} pieces shaded` : ""}.`;
+  if (v.kind === "fib") return `Fibonacci squares (sides ${v.k > 0 ? "1, 1, 2, 3, 5, 8, 13, 21, 34".split(", ").slice(0, v.k).join(", ") : ""}) fitted together in a spiral, with a curve through them like a snail shell.`;
   if (v.kind === "house") return `A fact family house: ${v.left} and ${v.right} on the two sides of the roof, ${v.top} at the top (a ? means that number is missing). The roof numbers multiply to make the top.`;
   if (v.kind === "ratio") return `A repeating tile pattern: every group has ${v.a} blue tiles and ${v.b} gold tiles.`;
   if (v.kind === "rect") return `A rectangle ${v.w} ${v.unit || ""} long and ${v.h} ${v.unit || ""} wide${v.grid ? ", drawn on a grid of unit squares" : ""}.`;

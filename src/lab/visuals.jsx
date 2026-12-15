@@ -1,10 +1,12 @@
 // Pictures for the Thinking Lab: minicomputer boards, arrow roads and strings.
 import { PLACE, SQ } from "../engine/labskills.js";
+import { FibSpiral } from "../class/Nature.jsx";
 
 export function LabVisual({ v, value, onChange, mode, placed, onRegion }) {
   if (v.kind === "mini") return <MiniBoards boards={value || v.boards} boards2={v.boards2} onTap={onChange ? (p, i) => onChange(tapBoard(value, p, i, mode)) : null} />;
   if (v.kind === "arrows") return <ArrowRoad {...v} />;
   if (v.kind === "strings") return <Strings {...v} placed={placed || v.placed} onRegion={onRegion} />;
+  if (v.kind === "fib") return <div className="lab-fib"><FibSpiral k={v.k} /></div>;
   return null;
 }
 function tapBoard(bs, p, i, mode) {
