@@ -1,0 +1,19 @@
+/* Baker track. Warm, scoped under .bk- and .bk-ms so the space and ocean missions keep their look. */
+.ms.bk-ms { --panel: #4a2f27; --panel-2: #6b4337; --line: #9a6b4f; --energy: #ffc93c; --shield: #ffab91; --space: #2b1a14; }
+.bk-scene { width: 100%; height: auto; border-radius: 18px; }
+.bk-jar.happy .bk-bub { animation: bk-float 1.2s ease-out 2; }
+.bk-jar .b1 { animation-delay: 0s; } .bk-jar .b2 { animation-delay: .15s; } .bk-jar .b3 { animation-delay: .3s; }
+@keyframes bk-float { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+.calm .bk-jar .bk-bub { animation: none; }
+.bk-namer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--panel-2); border-radius: 16px; padding: 10px 14px; font-weight: 700; }
+.bk-q p { margin: 4px 0; }
+.bk-cupwrap { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.bk-cupwrap .visual { max-width: 230px; }
+.bk-cupinfo { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
+.bk-target { font-size: 1.15rem; }
+.bk-target b { color: var(--energy); }
+.bk-now.over b { color: var(--bad); }
+.bk-tray { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.bk-measure { background: var(--panel-2); color: var(--ink); border: 2px solid var(--line); border-radius: 18px; padding: 12px 16px; min-height: 56px; font-weight: 800; font-size: 1.05rem; }
+.bk-measure:active:not(:disabled) { transform: translateY(2px); }
+.bk-measure:disabled { opacity: .5; }

@@ -180,3 +180,44 @@ export function Thermo({ f = 100 }) {
     </svg>
   );
 }
+
+// Levi: a jar of sourdough starter with a face. Bubbles on top; they float up when `happy`.
+export function StarterJar({ size = 30, happy = false }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label="A jar of sourdough starter with a smiling face" className={`bk-jar ${happy ? "happy" : ""}`}>
+      <rect x="14" y="8" width="32" height="8" rx="3" fill="#bcaaa4" stroke={INK} strokeWidth="2" />
+      <path d="M16 16 L16 48 Q16 54 22 54 L38 54 Q44 54 44 48 L44 16 Z" fill="#fff8e1" stroke={INK} strokeWidth="2.5" />
+      <path d="M17.5 24 Q22 20 30 24 Q38 20 42.5 24 L42.5 48 Q42.5 52.5 38 52.5 L22 52.5 Q17.5 52.5 17.5 48 Z" fill="#ffe0a3" />
+      <circle cx="24" cy="21" r="2.4" fill="#fff" stroke={INK} strokeWidth="1" className="bk-bub b1" />
+      <circle cx="33" cy="19" r="3" fill="#fff" stroke={INK} strokeWidth="1" className="bk-bub b2" />
+      <circle cx="38" cy="22" r="1.8" fill="#fff" stroke={INK} strokeWidth="1" className="bk-bub b3" />
+      <circle cx="25" cy="35" r="2.4" fill={INK} /><circle cx="35" cy="35" r="2.4" fill={INK} />
+      <path d={happy ? "M24 41 Q30 49 36 41" : "M25 42 Q30 46 35 42"} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// The bakery shop front. Trays fill the window as stations are finished (0 to 3, or full for the finale).
+export function BakeryScene({ count = 0, finale = false, title = "Bakery" }) {
+  const trays = finale ? 3 : Math.min(3, count);
+  return (
+    <svg className="ms-ship bk-scene" viewBox="0 0 400 210" role="img" aria-label={`${title}: a shop with ${trays} tray${trays === 1 ? "" : "s"} of baked goods in the window`}>
+      <rect x="0" y="0" width="400" height="210" rx="18" fill="#2b1a14" />
+      <rect x="40" y="70" width="320" height="120" fill="#ffe0b2" stroke={INK} strokeWidth="3" />
+      <path d="M30 70 L50 30 L350 30 L370 70 Z" fill="#ef6c00" stroke={INK} strokeWidth="3" />
+      {Array.from({ length: 4 }, (_, i) => <path key={i} d={`M${50 + (2 * i + 1) * 37.5} 30 L${50 + (2 * i + 2) * 37.5} 30 L${30 + (2 * i + 2) * 42.5} 70 L${30 + (2 * i + 1) * 42.5} 70 Z`} fill="#fff6e0" />)}
+      <rect x="60" y="90" width="170" height="80" rx="6" fill="#b3e5fc" stroke={INK} strokeWidth="3" />
+      {[0, 1, 2].map((i) => (
+        <g key={i} opacity={i < trays ? 1 : 0.18}>
+          <rect x={68} y={100 + i * 24} width="154" height="6" fill="#8d6e63" />
+          <text x={80} y={98 + i * 24} fontSize="17">{["🍪🍪🍪🍪", "🧁🧁🧁🧁", "🥐🥐🥐🥐"][i]}</text>
+        </g>
+      ))}
+      <rect x="260" y="90" width="64" height="100" rx="4" fill="#8d6e63" stroke={INK} strokeWidth="3" />
+      <circle cx="312" cy="142" r="4" fill="#ffd54f" />
+      <rect x="120" y="4" width="160" height="24" rx="8" fill="#fff6e0" stroke={INK} strokeWidth="2.5" />
+      <text x="200" y="21" textAnchor="middle" fontSize="14" fontWeight="800" fill="#e65100">{title}</text>
+      {finale && <text x="200" y="205" textAnchor="middle" fontSize="16" fontWeight="800" fill="#ffc93c">SOLD OUT! ⭐</text>}
+    </svg>
+  );
+}
