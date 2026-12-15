@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { makeItem, SKILL } from "../src/engine/skills.js";
 import { freshState, upgradeState, chooseSkill, factKey } from "../src/engine/learner.js";
-import { isCorrect } from "../src/engine/check.js";
+import { isCorrect, firstEmptyBlank } from "../src/engine/check.js";
 import { classifyError } from "../src/engine/mistakes.js";
 import { WORLDS } from "../src/engine/themes.js";
 import { STATIONS, workoutPlan, gymItem, sprintItem, pickSprintFact, upTo, factCount, tablesFor, recordGym, gymDue, retryItem, fluency, strongCount, tableStrength, finishGym, FACT_COUNT } from "../src/gym/engine.js";
@@ -56,6 +56,16 @@ for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 2000; i++) {
   for (const [w, type] of Object.entries(it.misconceptions || {})) if (String(w) !== it.answer) assert.equal(classifyError(it, w), type);
 }
 
+// 1a. Fact families never get graded half-filled (Evan, 2026-12-15: typed 55 in the first blank
+// of a house and was told "Not this time"). Every blank must be filled before Check grades it.
+for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 200; i++) {
+  const it = makeItem("families", lv, W, {});
+  assert.equal(it.answerType, "blanks");
+  assert.equal(firstEmptyBlank(it, it.answer), -1, "a full answer is ready to grade");
+  const partial = it.answer.map((v, k) => (k === 0 ? v : ""));
+  if (it.answer.length > 1) assert.equal(firstEmptyBlank(it, partial), 1, `families ${lv}: waits for blank 2`);
+  assert.equal(firstEmptyBlank(it, it.answer.map(() => "")), 0);
+}
 // 1b. Fact families: the house adds up, and the class bridge (54/6 = 27/3 = 9) shrinks to the answer.
 for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
   const it = makeItem("families", lv, W, {});

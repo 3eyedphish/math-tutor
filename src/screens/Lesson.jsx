@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { isCorrect, answerText } from "../engine/check.js";
+import { isCorrect, answerText, firstEmptyBlank } from "../engine/check.js";
 import { LESSON_STYLE } from "../engine/lessons.js";
 import { Keypad, useHardwareKeys, showTyped, editTyped, Column, ColumnEntry, columnEntryFits, DataTable, Visual, Choices, MultiSelect, Blanks, Tiles, Particles, speak } from "../ui/components.jsx";
 
@@ -152,6 +152,9 @@ function Practice({ item, label, showHint, onResult, onNext }) {
   const check = () => {
     if (result !== null) return onNext();
     if ((item.answerType === "number" || item.answerType === "choice") && !resp) return;
+    // Never grade a fill-in (like a fact family house) while a blank is empty: go to that blank.
+    const empty = firstEmptyBlank(item, resp);
+    if (empty >= 0) { setActive(empty); return; }
     const ok = isCorrect(item, resp);
     setResult(ok); onResult(ok);
   };

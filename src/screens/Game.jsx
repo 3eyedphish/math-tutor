@@ -6,7 +6,7 @@ import Lesson from "./Lesson.jsx";
 import Help from "./Help.jsx";
 import { APPROACH } from "../engine/approaches.js";
 import { SKILL } from "../engine/skills.js";
-import { isCorrect, answerText } from "../engine/check.js";
+import { isCorrect, answerText, firstEmptyBlank } from "../engine/check.js";
 import { explainPrompt } from "../engine/ai.js";
 import * as store from "../engine/store.js";
 import { Keypad, useHardwareKeys, showTyped, editTyped, Column, ColumnEntry, columnEntryFits, DataTable, Visual, Choices, MultiSelect, Blanks, Tiles, Particles, speak } from "../ui/components.jsx";
@@ -136,6 +136,9 @@ export default function Game({ profile, state, world, persist, onDone, onQuit, r
     if (!part || feedback?.kind === "right" || feedback?.kind === "reveal") return;
     if (part.answerType === "number" && !resp) return;
     if (part.answerType === "choice" && !resp) return;
+    // Never grade a fill-in (like a fact family house) while a blank is empty: go to that blank.
+    const empty = firstEmptyBlank(part, resp);
+    if (empty >= 0) { setActiveBlank(empty); return; }
     const ok = isCorrect(part, resp);
     const s = session.current;
     if (ok) {
