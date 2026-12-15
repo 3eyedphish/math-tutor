@@ -9,16 +9,17 @@ import { recordResult, makePickFact, reviewItem, factKey, freshGym } from "../en
 
 export const STATIONS = [
   { id: "sprint", title: "Fact Sprint", emoji: "⚡", skill: "facts", blurb: "Times tables, fast. Weak facts and 12s come up most." },
-  { id: "links", title: "Fact Links", emoji: "🔗", skill: "factlinks", blurb: "Use a fact you know to find one you don't." },
+  { id: "links", title: "Fact Links", emoji: "🔗", skill: "factlinks", blurb: "Use a fact you know to find one you don't, plus number tricks explained." },
   { id: "double", title: "Double & Halve", emoji: "✌️", skill: "doubling", blurb: "Doubles, halves and doubling chains." },
   { id: "shapes", title: "Shape Lab", emoji: "🟦", skill: "shapes", blurb: "Arrays, stretching and scaling shapes." },
+  { id: "families", title: "Fact Families", emoji: "🏠", skill: "families", blurb: "× and ÷ houses, and division the class way." },
 ];
 export const STATION = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 export const GYM_SKILL_IDS = ["facts", ...STATIONS.slice(1).map((s) => s.skill)];
 export const STATION_OF_SKILL = Object.fromEntries(STATIONS.map((s) => [s.skill, s.id]));
 
 // Today's workout: warm up on facts she knows, then sprints with the other stations in between.
-const WORKOUT = ["warm", "warm", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "links", "sprint"];
+const WORKOUT = ["warm", "warm", "sprint", "links", "sprint", "families", "sprint", "double", "sprint", "shapes", "sprint", "families", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "families"];
 export function workoutPlan(kind) {
   if (kind === "workout") return [...WORKOUT];
   return Array(12).fill(kind);
@@ -26,7 +27,14 @@ export function workoutPlan(kind) {
 
 export const gymState = (st) => (st.gym ||= freshGym());
 export const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const TEENS = [13, 14, 15, 16, 17, 18, 19, 20];
 const ALL_FACTS = TABLES.flatMap((a) => TABLES.filter((b) => b >= a).map((b) => [a, b])); // 66 facts, 2s–12s
+const TEEN_FACTS = TEENS.flatMap((t) => TABLES.map((b) => [b, t])); // 88 more: 13s–20s times 2–12
+// A grown-up can take the gym's tables up to 20 (like the classroom board). Default: 12.
+export const upTo = (st) => (gymState(st).upTo === 20 ? 20 : 12);
+export const tablesFor = (st) => (upTo(st) === 20 ? [...TABLES, ...TEENS] : TABLES);
+const factsFor = (st) => (upTo(st) === 20 ? [...ALL_FACTS, ...TEEN_FACTS] : ALL_FACTS);
+export const factCount = (st) => factsFor(st).length;
 
 // "strong": right, alone, under the speed goal twice in a row. "learning": seen. "new": not yet.
 export function fluency(st, a, b) {
@@ -34,14 +42,14 @@ export function fluency(st, a, b) {
   if (!e) return "new";
   return e.streak >= 2 ? "strong" : "learning";
 }
-export const strongCount = (st) => ALL_FACTS.filter(([a, b]) => fluency(st, a, b) === "strong").length;
+export const strongCount = (st) => factsFor(st).filter(([a, b]) => fluency(st, a, b) === "strong").length;
 export const FACT_COUNT = ALL_FACTS.length;
 export const tableStrength = (st, t) => TABLES.filter((b) => fluency(st, t, b) === "strong").length;
 
 // Sprint facts: weaker facts (heat map weight) and focus tables come up more; strong ones less.
 export function pickSprintFact(st, recentKeys = [], warm = false) {
   const g = gymState(st);
-  let pool = ALL_FACTS;
+  let pool = factsFor(st);
   if (warm) {
     const strong = ALL_FACTS.filter(([a, b]) => fluency(st, a, b) === "strong");
     pool = strong.length >= 4 ? strong : ALL_FACTS.filter(([a, b]) => [2, 5, 10].includes(a) || [2, 5, 10].includes(b));
@@ -65,6 +73,11 @@ export const factLevel = (a, b) => {
 // A strategy that builds each fact from an easier one, so a miss teaches a relationship.
 export function strategy(a, b) {
   const p = a * b;
+  // 13 to 20: split off the ten. 17 × 6 = 10 × 6 + 7 × 6.
+  if (a >= 13 || b >= 13) {
+    const [t, n] = a >= 13 ? [a, b] : [b, a], o = t - 10;
+    return { hint: `Split off the ten: ${t} × ${n} = 10 × ${n} + ${o} × ${n}`, steps: [`10 × ${n} = ${10 * n}`, `${o} × ${n} = ${o * n}`, `${10 * n} + ${o * n} = ${p}`] };
+  }
   const [t, n] = [12, 11, 9, 8, 6, 4, 5, 10, 3, 7, 2].map((k) => (a === k ? [a, b] : b === k ? [b, a] : null)).find(Boolean) || [a, b];
   if (t === 10) return { hint: `Times 10: ${n} tens.`, steps: [`${n} tens = ${p}`] };
   if (t === 12) return { hint: `12 × ${n} = 10 × ${n} + 2 × ${n}`, steps: [`10 × ${n} = ${10 * n}`, `2 × ${n} = ${2 * n}`, `${10 * n} + ${2 * n} = ${p}`] };

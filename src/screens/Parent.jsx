@@ -9,7 +9,7 @@ import { UNITS, UNIT, INVENTORY, unitLessons, lessonReadiness } from "../engine/
 import { setCoveredThrough, DEFAULT_COVERED } from "../engine/learner.js";
 import { Keypad } from "../ui/components.jsx";
 import * as store from "../engine/store.js";
-import { gymState, strongCount, tableStrength, FACT_COUNT, TABLES } from "../gym/engine.js";
+import { gymState, strongCount, tableStrength, factCount, tablesFor, TABLES } from "../gym/engine.js";
 import { MuscleMap } from "../gym/Gym.jsx";
 import SpellPanel from "../spell/SpellPanel.jsx";
 import { AVATARS } from "./Profiles.jsx";
@@ -150,20 +150,23 @@ function FactGrid({ facts }) {
 // Math Gym: speed goal, extra-practice tables, and how fast each table is.
 function GymPanel({ state, persist }) {
   const g = gymState(state);
+  const rows = tablesFor(state);
   const avgMs = (t) => { const v = TABLES.map((b) => g.facts[factKey(t, b)]?.last).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const toggle = (t) => { g.focusTables = g.focusTables.includes(t) ? g.focusTables.filter((x) => x !== t) : [...g.focusTables, t].sort((a, b) => a - b); persist(state); };
   return (
     <div className="gym-panel">
       <h3>🏋️ Math Gym</h3>
-      <p className="fine">A fact turns strong 💪 when she answers it right, on her own, under the speed goal twice in a row. A slow right answer still counts as right, but the fact keeps coming up. Workouts so far: {g.sessions}. Strong facts: {strongCount(state)} of {FACT_COUNT}.</p>
+      <p className="fine">A fact turns strong 💪 when she answers it right, on her own, under the speed goal twice in a row. A slow right answer still counts as right, but the fact keeps coming up. Workouts so far: {g.sessions}. Strong facts: {strongCount(state)} of {factCount(state)}.</p>
       <MuscleMap state={state} />
       <label className="field">Speed goal per fact
         <select value={g.fastMs} onChange={(e) => { g.fastMs = Number(e.target.value); persist(state); }}>{[3000, 4000, 5000, 6000].map((ms) => <option key={ms} value={ms}>{ms / 1000} seconds</option>)}</select></label>
+      <label className="field">Fact Sprint tables go up to
+        <select value={g.upTo === 20 ? 20 : 12} onChange={(e) => { g.upTo = Number(e.target.value); if (g.upTo === 12) g.focusTables = g.focusTables.filter((t) => t <= 12); persist(state); }}><option value={12}>12 × 12</option><option value={20}>20 (adds 13s to 20s, times 2 to 12)</option></select></label>
       <div className="field">Extra reps for these tables
-        <div className="gym-tables">{TABLES.map((t) => <button key={t} className={`chipbtn ${g.focusTables.includes(t) ? "on" : ""}`} onClick={() => toggle(t)}>{t}s</button>)}</div></div>
+        <div className="gym-tables">{rows.map((t) => <button key={t} className={`chipbtn ${g.focusTables.includes(t) ? "on" : ""}`} onClick={() => toggle(t)}>{t}s</button>)}</div></div>
       <table className="ptable">
         <thead><tr><th>Table</th><th>Strong</th><th>Last answer time (avg)</th></tr></thead>
-        <tbody>{TABLES.map((t) => { const a = avgMs(t); return <tr key={t}><td>{t}s{g.focusTables.includes(t) ? " ⭐" : ""}</td><td>{tableStrength(state, t)}/11</td><td>{a === null ? "—" : `${(a / 1000).toFixed(1)} s`}</td></tr>; })}</tbody>
+        <tbody>{rows.map((t) => { const a = avgMs(t); return <tr key={t}><td>{t}s{g.focusTables.includes(t) ? " ⭐" : ""}</td><td>{tableStrength(state, t)}/11</td><td>{a === null ? "—" : `${(a / 1000).toFixed(1)} s`}</td></tr>; })}</tbody>
       </table>
       <p className="fine">Gym skills (Double &amp; Halve, Fact Links, Shape Lab) are on the Skills tab. They are Off for adventures by default and always on in the gym; set one to Normal to mix it into adventures too.</p>
     </div>

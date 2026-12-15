@@ -10,11 +10,12 @@ const NUM = /^\d*\.?\d+$|^\d+\.$/;
 const same = (a, b) => { const x = tidy(a), y = tidy(b); return x === y || (NUM.test(x) && NUM.test(y) && Number(x) === Number(y)); };
 
 // An empty box for one number. `value` is the right answer (number or text like "3/4", "0.75", "1 5/8").
-export function Blank({ value, size = "", w }) {
+export function Blank({ value, size = "", w, onRight, disabled, filled }) {
   const [state, setState] = useState("empty"); // empty | right
   const [open, setOpen] = useState(false);
   useEffect(() => { setState("empty"); setOpen(false); }, [value]);
-  const shown = state === "right";
+  const shown = state === "right" || filled;
+  if (disabled && !shown) return <span className={`cb-blank cb-blank-wait ${size}`} style={{ minWidth: `${w || Math.max(1.6, String(value).length * 0.62 + 0.7)}em` }}>{"\u00a0"}</span>;
   const width = w || Math.max(1.6, String(value).length * 0.62 + 0.7);
   return (
     <>
@@ -22,7 +23,7 @@ export function Blank({ value, size = "", w }) {
         onClick={() => !shown && setOpen(true)} aria-label={shown ? String(value) : "Empty box: tap to fill in"}>
         {shown ? value : " "}
       </button>
-      {open && <PadSheet value={value} onRight={() => { setState("right"); setOpen(false); beep("ok"); }} onClose={() => setOpen(false)} />}
+      {open && <PadSheet value={value} onRight={() => { setState("right"); setOpen(false); beep("ok"); onRight?.(); }} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -104,3 +105,22 @@ export const Reveal = ({ label = "Show the answer", children }) => {
 export const Frac = ({ top, bot, big }) => (
   <span className={`cb-frac ${big ? "cb-frac-big" : ""}`}><span className="cb-frac-top">{top}</span><span className="cb-frac-bot">{bot}</span></span>
 );
+
+// Answers that are filled in one at a time, in order: only the next box can be tapped.
+// `useSeq(n, reset)` gives box(i, value, shown): answer number i (call it as a function, not as a
+// component, so the boxes keep their state), and controls() for "show the next one" and "empty them".
+export function useSeq(count, reset) {
+  const [done, setDone] = useState(0);
+  useEffect(() => setDone(0), [reset]);
+  const box = (i, value, shown, w) => (
+    i < done ? (shown || <span className="cb-blank is-right" style={{ minWidth: w ? `${w}em` : undefined }}>{value}</span>)
+      : <Blank key={`b${i}-${value}`} value={value} w={w} disabled={i > done} onRight={() => setDone((d) => Math.max(d, i + 1))} />
+  );
+  const controls = () => (
+    <div className="row">
+      {done < count && <button className="cb-btn cb-chip-soft" onClick={() => setDone(done + 1)}>👀 Show the next one</button>}
+      {done > 0 && <button className="cb-btn" onClick={() => setDone(0)}>↺ Empty them again</button>}
+    </div>
+  );
+  return { done, box, controls, setDone };
+}

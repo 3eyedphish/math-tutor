@@ -12,6 +12,9 @@ const SYMBOLS = ["<", "=", ">"];
 const cmp = (a, b) => (a < b ? "<" : a > b ? ">" : "=");
 // Fraction blanks: "a/b = [?]/d" style templates.
 const blankFrac = (pre, den) => ({ pre, label: "?", post: `/${den}` });
+// Pizza, pie and cake pictures (the classroom board's food pictures).
+const FOOD = { pizza: ["pizza", "pizzas"], pie: ["pie", "pies"], cake: ["cake", "cakes"] };
+const pickFood = () => pick(["pizza", "pizza", "pie", "cake"]);
 
 // ── Topic 4: multiply by 2-digit numbers ────────────────────────────────────
 // Levels follow the school lessons 4-1 to 4-7 (Savvas enVision Grade 4, Topic 4).
@@ -247,10 +250,19 @@ export function factors(level) {
 // ── Topic 8: fraction equivalence and comparing ─────────────────────────────
 const DENS = [2, 3, 4, 5, 6, 8, 10, 12];
 const randFrac = (dens = DENS) => { const d = pick(dens), n = rand(1, d - 1); return [n, d]; };
-export function fracEquiv(level) {
+// Share whole pizzas fairly: division turns into a fraction (3 pizzas ÷ 4 friends = 3/4 each).
+function sharePizzas(theme) {
+  const t = who(theme), q = pick([2, 3, 4, 4, 5, 6, 8]), p = rand(1, q - 1), food = pickFood(), [one, many] = FOOD[food];
+  const them = p === 1 ? one : many, is = p === 1 ? "is" : "are";
+  const friends = t.names?.length >= q ? t.names.slice(0, q).join(", ") : `${q} friends`;
+  return { text: `${p} ${them} ${is} shared equally by ${q} friends. How much ${one} does each friend get?`, answerType: "blanks", template: [blankFrac("Each friend gets ", q)], answer: [num(p)], hint: `Cut every ${one} into ${q} equal slices, one for each friend. How many slices does one friend get?`, steps: [`Cut each ${one} into ${q} slices: each slice is ${fr(1, q)}`, `Each friend gets 1 slice from each of the ${p} ${them}`, `${p} ÷ ${q} = ${fr(p, q)} of a ${one} each`], visual: { kind: "pies", food, count: p, slices: q }, showVisual: true, story: () => `${friends} share ${p} ${them} equally. What fraction of a ${one} does each one get? (?/${q})` };
+}
+export function fracEquiv(level, theme) {
+  if (level <= 2 && chance(0.3)) return sharePizzas(theme);
   if (level === 1) {
     const [n, d] = randFrac([2, 3, 4, 5, 6]), k = rand(2, 4);
-    return { text: `Find the equivalent fraction.\n${fr(n, d)} = ?/${d * k}`, answerType: "blanks", template: [blankFrac(`${fr(n, d)} = `, d * k)], answer: [num(n * k)], hint: `${d} × ${k} = ${d * k}, so multiply the top by ${k} too.`, steps: [`${fr(n, d)} = ${fr(n + " × " + k, d + " × " + k)} = ${fr(n * k, d * k)}`], visual: { kind: "fracbar", n, d } };
+    const food = pickFood(), [one] = FOOD[food];
+    return { text: `Find the equivalent fraction.\n${fr(n, d)} = ?/${d * k}`, answerType: "blanks", template: [blankFrac(`${fr(n, d)} = `, d * k)], answer: [num(n * k)], hint: `Cut every slice into ${k} pieces: ${d} × ${k} = ${d * k} pieces, so multiply the top by ${k} too.`, steps: [`Cut each of the ${d} slices into ${k}: now there are ${d * k} pieces`, `The ${n} shaded slices are now ${n} × ${k} = ${n * k} pieces`, `${fr(n, d)} = ${fr(n + " × " + k, d + " × " + k)} = ${fr(n * k, d * k)}`], visual: { kind: "pie", food, slices: d, shaded: n, cut: k }, showVisual: true, story: () => `${fr(n, d)} of a ${one} is left. Cut every slice into ${k} smaller pieces. What fraction of the ${one} is left now? (?/${d * k})` };
   }
   if (level === 2) {
     const [n, d] = randFrac([2, 3, 4, 5, 6]), k = rand(2, 4);
@@ -282,11 +294,11 @@ export function fracAdd(level, theme) {
       return { text: `Which shows ${fr(n, d)} as a sum of fractions?`, answerType: "choice", choices, answer: right, hint: `The parts must have denominator ${d}, and the tops must add to ${n}.`, steps: [`${a} + ${b} = ${n}, so ${right} = ${fr(n, d)}`] };
     }
     const a = rand(1, d - 2), b = rand(1, d - 1 - a);
-    return { text: `${fr(a, d)} + ${fr(b, d)} = ?`, answerType: "blanks", template: [blankFrac(`${fr(a, d)} + ${fr(b, d)} = `, d)], answer: [num(a + b)], hint: "Same denominator: add the tops, keep the bottom.", steps: [`${a} + ${b} = ${a + b}`, `${fr(a, d)} + ${fr(b, d)} = ${fr(a + b, d)}`], visual: { kind: "fracbar", n: a + b, d, label: false } };
+    return { text: `${fr(a, d)} + ${fr(b, d)} = ?`, answerType: "blanks", template: [blankFrac(`${fr(a, d)} + ${fr(b, d)} = `, d)], answer: [num(a + b)], hint: "Same denominator: add the tops, keep the bottom.", steps: [`${a} + ${b} = ${a + b}`, `${fr(a, d)} + ${fr(b, d)} = ${fr(a + b, d)}`], visual: { kind: "pie", food: pickFood(), slices: d, parts: [[a, 0], [b, 1]] }, story: (th) => `${who(th).hero} eats ${fr(a, d)} of a pizza and a friend eats ${fr(b, d)} of it. How much of the pizza did they eat together? (?/${d})` };
   }
   if (level === 2) {
     const a = rand(2, d - 1), b = rand(1, a - 1);
-    return { text: `${fr(a, d)} − ${fr(b, d)} = ?`, answerType: "blanks", template: [blankFrac(`${fr(a, d)} − ${fr(b, d)} = `, d)], answer: [num(a - b)], hint: "Same denominator: subtract the tops, keep the bottom.", steps: [`${a} − ${b} = ${a - b}`, `${fr(a, d)} − ${fr(b, d)} = ${fr(a - b, d)}`], story: (th) => `${who(th).hero} had ${fr(a, d)} of a pizza and ate ${fr(b, d)} of the pizza. How much is left?` };
+    return { text: `${fr(a, d)} − ${fr(b, d)} = ?`, answerType: "blanks", template: [blankFrac(`${fr(a, d)} − ${fr(b, d)} = `, d)], answer: [num(a - b)], hint: "Same denominator: subtract the tops, keep the bottom.", visual: { kind: "pie", food: "pizza", slices: d, parts: [[a - b, null], [b, 3]] }, steps: [`${a} − ${b} = ${a - b}`, `${fr(a, d)} − ${fr(b, d)} = ${fr(a - b, d)}`], story: (th) => `${who(th).hero} had ${fr(a, d)} of a pizza and ate ${fr(b, d)} of the pizza. How much is left?` };
   }
   // Mixed numbers (level 3 add, level 4 subtract with regrouping).
   const w1 = rand(1, 5), n1 = rand(1, d - 1), w2 = rand(1, 4), n2 = rand(1, d - 1);
@@ -300,7 +312,13 @@ export function fracAdd(level, theme) {
 }
 
 // ── Topic 10: multiply fractions by whole numbers ───────────────────────────
+// A fraction of a tray of brownies: 3/4 of 12 = (12 ÷ 4) × 3.
+function trayPart(theme) {
+  const t = who(theme), d = pick([2, 3, 4, 4, 5, 6]), m = rand(2, 4), n = rand(1, d - 1), W = d * m;
+  return { text: `A tray has ${W} brownies in ${d} equal columns. ${t.hero} gets ${fr(n, d)} of the tray. How many brownies is that?`, answerType: "number", answer: num(n * m), wrong: cleanWrong(n * m, [m, W - n * m, n * W, Math.floor(W / n)]), hint: `${fr(1, d)} of ${W} is ${W} ÷ ${d}. Then take ${n} of those.`, steps: [`${fr(1, d)} of ${W} = ${W} ÷ ${d} = ${m}`, `${fr(n, d)} of ${W} = ${n} × ${m} = ${n * m}`, `Same as ${n} × ${W} ÷ ${d} = ${n * W} ÷ ${d} = ${n * m}`], visual: { kind: "tray", rows: m, cols: d, shadeCols: n }, showVisual: true };
+}
 export function fracMult(level, theme) {
+  if (level >= 2 && chance(0.3)) return trayPart(theme);
   const d = pick([2, 3, 4, 5, 6, 8, 10]), w = rand(2, 9);
   if (level === 1) {
     return { text: `${w} × ${fr(1, d)} = ?`, answerType: "blanks", template: [blankFrac(`${w} × ${fr(1, d)} = `, d)], answer: [num(w)], hint: `${w} groups of ${fr(1, d)}: count ${w} unit fractions.`, steps: [`${w} × ${fr(1, d)} = ${fr(w, d)}`] };
@@ -346,10 +364,10 @@ export function decimals(level, theme) {
     if (chance(0.5)) {
       const tenths = chance(0.5), n = tenths ? rand(1, 9) : pick([rand(1, 9), rand(11, 99)]), d = tenths ? 10 : 100;
       if (!tenths && n % 10 === 0) return decimals(level, theme);
-      return { text: `Write ${fr(n, d)} as a decimal.`, answerType: "number", allowDot: true, answer: dec(n / d), wrong: tenths ? [`0.0${n}`, String(n)] : n < 10 ? [`0.${n}`, String(n)] : [`${Math.floor(n / 10)}.${n % 10}0`.replace(/0$/, ""), String(n)].filter((w) => w !== dec(n / d)), hint: tenths ? "Tenths go in the first place after the decimal point." : "Hundredths use two places after the decimal point.", steps: [`${fr(n, d)} = ${dec(n / d)}`] };
+      return { text: `Write ${fr(n, d)} as a decimal.`, answerType: "number", allowDot: true, answer: dec(n / d), wrong: tenths ? [`0.0${n}`, String(n)] : n < 10 ? [`0.${n}`, String(n)] : [`${Math.floor(n / 10)}.${n % 10}0`.replace(/0$/, ""), String(n)].filter((w) => w !== dec(n / d)), hint: tenths ? "Tenths go in the first place after the decimal point." : "Hundredths use two places after the decimal point.", steps: [`${fr(n, d)} = ${dec(n / d)}`], visual: tenths ? { kind: "tray", rows: 1, cols: 10, shadeCells: n, labels: false } : { kind: "tray", rows: 10, cols: 10, shadeCells: n, labels: false } };
     }
     const n = rand(1, 99);
-    return { text: `Write ${dec(n / 100)} as a fraction.\n${dec(n / 100)} = ?/100`, answerType: "blanks", template: [blankFrac(`${dec(n / 100)} = `, 100)], answer: [num(n)], hint: "Two places after the decimal point means hundredths.", steps: [`${dec(n / 100)} is ${n} hundredths = ${fr(n, 100)}`] };
+    return { text: `Write ${dec(n / 100)} as a fraction.\n${dec(n / 100)} = ?/100`, answerType: "blanks", template: [blankFrac(`${dec(n / 100)} = `, 100)], answer: [num(n)], hint: "Two places after the decimal point means hundredths.", steps: [`${dec(n / 100)} is ${n} hundredths = ${fr(n, 100)}`], visual: { kind: "tray", rows: 10, cols: 10, shadeCells: n, labels: false } };
   }
   if (level === 2) {
     // Includes the classic trap: 0.5 vs 0.45 (more digits is not bigger).
