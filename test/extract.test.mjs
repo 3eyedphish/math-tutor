@@ -1,6 +1,6 @@
 // Spelling list from a photo: the clean-up between Claude's answer and the Grown-ups editor.
 import assert from "node:assert/strict";
-import { normalizeExtraction, extractionToText, unsureWords, validPages, pagesToContent, SPELLING_TOOL } from "../src/spell/extract.js";
+import { normalizeExtraction, extractionToText, unsureWords, validPages, pagesToContent, saveBlocked, SPELLING_TOOL } from "../src/spell/extract.js";
 import { parseList } from "../src/spell/engine.js";
 
 const raw = { title: " Unit 6 ", testDate: "2026-12-18", notes: "", words: [
@@ -31,3 +31,8 @@ const c = pagesToContent([ok, { ...ok, type: "application/pdf" }], "go");
 assert.deepEqual(c.map((x) => x.type), ["image", "document", "text"]);
 assert.equal(SPELLING_TOOL.input_schema.required[0], "words");
 console.log("extract tests passed");
+
+// A list read from a photo needs the uploader's side-by-side check before it can be saved.
+assert.equal(saveBlocked([{ type: "image/jpeg", url: "blob:x" }], false), true);
+assert.equal(saveBlocked([{ type: "image/jpeg", url: "blob:x" }], true), false);
+assert.equal(saveBlocked(null, false), false, "typed lists save as before");

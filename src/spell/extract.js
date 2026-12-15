@@ -77,3 +77,7 @@ export function pagesToContent(pages, instruction) {
     { type: "text", text: instruction },
   ];
 }
+
+// A list read from a photo can only be saved after the grown-up who uploaded it has looked at the
+// photo beside the words and ticked "checked". Typed lists (no photo) save as before.
+export const saveBlocked = (fromPhoto, checked) => !!fromPhoto && !checked;
