@@ -48,6 +48,8 @@ export function describePicture(v) {
   if (v.kind === "spoons") return `${v.tbsp} tablespoons in a row. Under each one are 3 little circles: the 3 teaspoons that fill one tablespoon.`;
   if (v.kind === "kscale") return `A kitchen scale with a digital readout of ${v.g >= 1000 ? `${v.g / 1000} kg` : `${v.g} g`}.`;
   if (v.kind === "ovenDial") return `An oven dial with °F around the outside and °C inside. The pointer is at about ${Math.round(v.f)} °F${v.c ? ` (${v.c} °C)` : ""}.`;
+  if (v.kind === "recipe") return `A recipe card. ${v.rows.map((r) => `${r.name}: ${r.a}${r.b ? ` now ${r.b}` : ""}`).join("; ")}. The whole recipe is changed by ${v.k}.`;
+  if (v.kind === "parts") return `One group of a mix, drawn as tiles: ${v.a} ${v.nameA}, ${v.b} ${v.nameB}${v.c ? `, ${v.c} ${v.nameC}` : ""}.`;
   if (v.kind === "ratio") return `A repeating tile pattern: every group has ${v.a} blue tiles and ${v.b} gold tiles.`;
   if (v.kind === "rect") return `A rectangle ${v.w} ${v.unit || ""} long and ${v.h} ${v.unit || ""} wide${v.grid ? ", drawn on a grid of unit squares" : ""}.`;
   return `A ${v.kind} picture: ${JSON.stringify(v).slice(0, 400)}`;
