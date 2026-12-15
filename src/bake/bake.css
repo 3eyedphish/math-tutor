@@ -17,3 +17,9 @@
 .bk-measure { background: var(--panel-2); color: var(--ink); border: 2px solid var(--line); border-radius: 18px; padding: 12px 16px; min-height: 56px; font-weight: 800; font-size: 1.05rem; }
 .bk-measure:active:not(:disabled) { transform: translateY(2px); }
 .bk-measure:disabled { opacity: .5; }
+.bk-card { background: var(--panel-2); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.bk-card h3 { margin: 0; font-family: var(--display); font-size: 1.25rem; color: var(--energy); }
+.bk-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.bk-table th, .bk-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.bk-table th { color: var(--ink-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.bk-formula { display: flex; flex-direction: column; gap: 10px; align-items: center; }

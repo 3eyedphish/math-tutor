@@ -9,9 +9,11 @@ import { helpPrompt, revealsAnswer } from "../engine/ai.js";
 import { ReactorGame, ShieldGame, GateGame } from "./games.jsx";
 import { CargoGame, BalanceGame, LandGame } from "./marsgames.jsx";
 import { OctoGame, BubbleGame, RouteGame, OceanScene, CreatureIcon, Breathe } from "./oceangames.jsx";
-import { BakeStation, CupGame } from "../bake/BakeStation.jsx";
+import { BakeStation, CupGame, OvenGame } from "../bake/BakeStation.jsx";
 import { StarterJar, BakeryScene } from "../bake/art.jsx";
 import { finishStation, stationsDone } from "../bake/engine.js";
+import { RECIPE } from "../bake/recipes.js";
+import { NOTE } from "../bake/notebook.js";
 
 // Who Bolt is talking to, and how Bolt asks Claude: ask(system, user) -> text ("" if unavailable).
 const BoltCtx = createContext({ ask: async () => "", name: "", world: { label: "Space Adventure" }, buddy: { name: "Bolt" }, home: "Ship" });
@@ -43,6 +45,7 @@ export default function Mission({ missionId = "cruiser", st, world, name, persis
   // Stella can rename Levi the sourdough starter (st.bake.buddyName).
   const buddy = M.buddy?.kind === "starter" ? { ...M.buddy, name: st.bake?.buddyName || M.buddy.name } : M.buddy || { name: "Bolt" }, home = M.home || "Ship", rank = M.rank || "Commander";
   const missionLog = useRef([]);
+  const earned = useRef({ recipe: null, notes: [] }); // this visit's recipe card and Notebook pages
 
   const record = useCallback((station, item, outcome) => {
     const r = recordMission(st, station, item, outcome);
@@ -59,7 +62,12 @@ export default function Mission({ missionId = "cruiser", st, world, name, persis
     const nd = finishedId ? { ...done, [finishedId]: true } : done;
     setDone(nd);
     // Bakery chapters remember progress, and a finished chapter earns its recipe card and Notebook pages.
-    if (bakery && finishedId) { finishStation(st, M, finishedId); persist?.(st); }
+    if (bakery && finishedId) {
+      const e = finishStation(st, M, finishedId);
+      if (e.recipe) earned.current.recipe = e.recipe;
+      earned.current.notes.push(...e.notes);
+      persist?.(st);
+    }
     if (STATIONS.every((s) => nd[s.id]) && !celebrated) { setCelebrated(true); setView("finale"); sfx.win(); return; }
     setView("map");
   };
@@ -119,13 +127,14 @@ export default function Mission({ missionId = "cruiser", st, world, name, persis
       {view === "cargo" && <CargoGame key={visit} st={st} world={world} record={record} calm={calm} onBack={backToShip} />}
       {view === "balance" && <BalanceGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} />}
       {view === "land" && <LandGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} />}
+      {bakery && view === "oven" && <OvenGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} />}
       {bakery && view === "cups" && <CupGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} />}
       {bakery && STATIONS.some((s) => s.id === view && s.kind === "quiz") && <BakeStation key={visit} st={st} world={world} stationId={view} record={record} calm={calm} onBack={backToShip} />}
       {view === "octo" && <OctoGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} home={home} />}
       {view === "bubbles" && <BubbleGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} home={home} />}
       {view === "route" && <RouteGame key={visit} st={st} record={record} calm={calm} onBack={backToShip} home={home} />}
       {breathe && <Breathe st={st} onClose={() => { persist?.(st); setBreathe(false); }} />}
-      {view === "finale" && <Finale M={M} name={name} log={missionLog.current} calm={calm} onAgain={() => { setDone({}); setCelebrated(false); missionLog.current = []; setView("map"); }} onShip={() => setView("map")} />}
+      {view === "finale" && <Finale M={M} name={name} log={missionLog.current} earned={earned.current} calm={calm} onAgain={() => { setDone({}); setCelebrated(false); missionLog.current = []; setView("map"); }} onShip={() => setView("map")} />}
     </div>
     </BoltCtx.Provider>
   );
@@ -477,7 +486,7 @@ function Gate({ st, record, calm, onBack }) {
 }
 
 // ── The payoff: the fixed ship flies home ──
-function Finale({ M, name, log, calm, onAgain, onShip }) {
+function Finale({ M, name, log, earned, calm, onAgain, onShip }) {
   const own = log.filter((e) => e.support.key === "independent").length;
   const helped = log.filter((e) => e.support.key === "helped").length;
   const back = log.filter((e) => e.support.key === "missed").length;
@@ -491,6 +500,12 @@ function Finale({ M, name, log, calm, onAgain, onShip }) {
         <div><b>{helped}</b><span>with {(M.buddy || { name: "Bolt" }).name}'s help</span></div>
         <div><b>{back}</b><span>coming back to practice</span></div>
       </div>
+      {M.track === "bakery" && (earned?.recipe || earned?.notes?.length > 0) && (
+        <div className="ms-msg good">
+          {earned.recipe && <div>🍪 New recipe card in your Recipe Box: {RECIPE[earned.recipe].name}!</div>}
+          {earned.notes.map((id) => <div key={id}>📔 New Notebook page: {NOTE[id].emoji} {NOTE[id].title}</div>)}
+        </div>
+      )}
       <div className="ms-actions center">
         <button className="ms-ghost" onClick={onShip}>Back to the {(M.home || "Ship").toLowerCase()}</button>
         <button className="ms-go" onClick={onAgain}>Play again with new numbers {M.track === "bakery" ? "🧁" : "🚀"}</button>

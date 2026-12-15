@@ -4,12 +4,14 @@ import Mission, { logMission } from "./Mission.jsx";
 import { MISSIONS } from "./engine.js";
 import { chapterOpen, bakeState } from "../bake/engine.js";
 import { StarterJar } from "../bake/art.jsx";
+import { RecipeBox, Notebook } from "../bake/Box.jsx";
 import { ai } from "../engine/store.js";
 
 export default function Missions({ profile, state, world, persist, onClose }) {
   const [missionId, setMissionId] = useState(null);
   const [round, setRound] = useState(0);
   const [nameDraft, setNameDraft] = useState(null); // text box for renaming the starter jar
+  const [box, setBox] = useState(null); // "recipes" | "notebook"
   // The app's pink page background would show below a long station, so go dark while here.
   useEffect(() => { const b = document.body.style.background; document.body.style.background = "#0b1030"; return () => { document.body.style.background = b; }; }, []);
   const ask = (system, user) => ai(system, user, 220).then((t) => t || "").catch(() => "");
@@ -26,6 +28,11 @@ export default function Missions({ profile, state, world, persist, onClose }) {
     <div className="ms-root">
       {missionId ? (
         <Mission key={round} missionId={missionId} st={state} world={world} name={profile.name} persist={persist} ask={ask} onRecord={(e) => logMission(profile.id, e)} onExit={() => setMissionId(null)} />
+      ) : box ? (
+        <div className="ms bk-ms">
+          <div className="ms-bar"><button className="ms-chip" onClick={() => setBox(null)} aria-label="Back to missions">✕</button></div>
+          {box === "recipes" ? <RecipeBox state={state} onClose={() => setBox(null)} /> : <Notebook state={state} onClose={() => setBox(null)} />}
+        </div>
       ) : (
         <div className="ms">
           <div className="ms-bar"><button className="ms-chip" onClick={onClose} aria-label="Back home">✕</button></div>
@@ -64,6 +71,10 @@ export default function Missions({ profile, state, world, persist, onClose }) {
                   </button>
                 );
               })}
+            </div>
+            <div className="ms-actions">
+              <button className="ms-chip" onClick={() => setBox("recipes")}>🍪 Recipe Box ({b.recipes.length})</button>
+              <button className="ms-chip" onClick={() => setBox("notebook")}>📔 Baker's Notebook ({b.notebook.length})</button>
             </div>
             <p className="ms-fine">No timers. Take as long as you need.</p>
           </div>

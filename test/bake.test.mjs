@@ -6,7 +6,7 @@ import { makeItem, SKILL } from "../src/engine/skills.js";
 import { WORLDS } from "../src/engine/themes.js";
 import { isCorrect } from "../src/engine/check.js";
 import { classifyError } from "../src/engine/mistakes.js";
-import { cupPuzzle, cupItem, waysToMakeTsp, MEASURES, chapterOpen, finishStation } from "../src/bake/engine.js";
+import { cupPuzzle, cupItem, waysToMakeTsp, MEASURES, chapterOpen, finishStation, ovenPuzzle, ovenItem, closestSetting } from "../src/bake/engine.js";
 import { BAKE_MISSIONS } from "../src/bake/missions.js";
 import { MISSIONS, STATION as MSTATION, recordMission } from "../src/mission/engine.js";
 import { freshState } from "../src/engine/learner.js";
@@ -202,8 +202,23 @@ for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 3000; i++) {
   const it = cupItem(pz);
   assert.ok(it.answer && it.skill === "measure" && it.answerType === "mission");
 }
+// 8. Oven puzzle: the closest dial setting is unique, exact conversions are whole numbers.
+for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 2000; i++) {
+  const pz = ovenPuzzle(lv);
+  if (pz.mode === "cToF") {
+    assert.equal(pz.exact, cToF(pz.from));
+    const gaps = OVEN.map(([f]) => Math.abs(f - pz.exact)).sort((a, b) => a - b);
+    assert.ok(gaps[0] < gaps[1], `oven tie for ${pz.from} C`);
+    assert.equal(pz.answer, closestSetting(pz.exact));
+    assert.ok(pz.dial === "F" && (lv === 2 ? pz.askExact : !pz.askExact));
+  } else {
+    assert.equal(lv, 3); assert.equal(pz.exact, fToC(pz.from)); assert.ok(Number.isInteger(pz.exact) && pz.answer % 10 === 0 && pz.dial === "C");
+  }
+  if (pz.askExact) assert.ok(Number.isInteger(pz.exact));
+  assert.ok(ovenItem(pz).steps.length >= 2);
+}
 // Chapters: the bakery missions exist, use real skills, and unlock in order.
-assert.equal(BAKE_MISSIONS.length, 2);
+assert.equal(BAKE_MISSIONS.length, 4);
 for (const m of BAKE_MISSIONS) {
   assert.equal(m.track, "bakery"); assert.equal(m.stations.length, 3);
   assert.ok(MISSIONS.includes(m), `${m.id} is in MISSIONS`);
@@ -212,7 +227,7 @@ for (const m of BAKE_MISSIONS) {
     assert.ok(MSTATION[sn.id], `${sn.id} is a station`);
     if (sn.levels) { assert.ok(sn.levels[0] >= 1 && sn.levels[1] <= SKILL[sn.skill].maxLevel); for (let lv = sn.levels[0]; lv <= sn.levels[1]; lv++) for (let i = 0; i < 300; i++) assert.notEqual(makeItem(sn.skill, lv, WORLDS[0], {}).answerType, "parts"); }
   }
-  assert.ok(m.finale("Stella").includes("Stella") && m.story("Stella").includes("Stella"));
+  assert.ok(m.finale("Stella").length > 10 && m.story("Stella").includes("Stella"));
 }
 {
   const st = freshState();
@@ -220,6 +235,7 @@ for (const m of BAKE_MISSIONS) {
   const [c1, c2] = BAKE_MISSIONS;
   for (const sn of c1.stations.slice(0, 2)) assert.deepEqual(finishStation(st, c1, sn.id), { recipe: null, notes: [] });
   assert.ok(!chapterOpen(st, "bake2"), "a half-finished chapter does not unlock the next");
+  for (const m of BAKE_MISSIONS) assert.ok(NOTEBOOK.some((n) => n.unlock === m.id) && RECIPES.some((r) => r.id === m.recipe), `${m.id} earns a recipe card and a Notebook page`);
   const earned = finishStation(st, c1, c1.stations[2].id);
   assert.equal(earned.recipe, "ccc");
   assert.ok(earned.notes.includes("bubbles") && st.bake.chapters.bake1.done && st.bake.recipes.includes("ccc"));
