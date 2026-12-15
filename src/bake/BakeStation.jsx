@@ -11,9 +11,9 @@ import { Keypad, useHardwareKeys, showTyped, editTyped, Visual, Choices, MultiSe
 import { StationHead, Bolt, Record } from "../mission/Mission.jsx";
 import { useHelp } from "../mission/games.jsx";
 import { sfx } from "../mission/sfx.js";
-import { Cup } from "./art.jsx";
-import { cupPuzzle, cupItem, MEASURES, wayLabel, waysToMakeTsp } from "./engine.js";
-import { usVolume } from "./units.js";
+import { Cup, OvenDial } from "./art.jsx";
+import { cupPuzzle, cupItem, MEASURES, wayLabel, waysToMakeTsp, ovenPuzzle, ovenItem, DIAL_F, DIAL_C } from "./engine.js";
+import { usVolume, cToF, fToC } from "./units.js";
 
 const ITEMS_PER_STATION = 5;
 const emptyResponse = (p) => (p.answerType === "multi" ? [] : p.answerType === "blanks" ? p.answer.map(() => "") : "");
@@ -165,6 +165,91 @@ export function CupGame({ st, record, calm, onBack }) {
         <div className="ms-actions">
           <button className="ms-ghost" onClick={again}>Another one 🥄</button>
           <button className="ms-go" onClick={() => onBack("cups")}>Back to the Bakery ➜</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Set the Oven ────────────────────────────────────────────────────────────
+export function OvenGame({ st, record, calm, onBack }) {
+  const lv = st.skills.convert.level >= 4 ? 3 : st.skills.convert.level >= 3 ? 2 : 1;
+  const [round, setRound] = useState(0);
+  const [pz, setPz] = useState(() => ovenPuzzle(lv));
+  const again = () => { setPz(ovenPuzzle(lv)); setRound((r) => r + 1); };
+  return <OvenRound key={round} pz={pz} record={record} onBack={onBack} onAgain={again} />;
+}
+function OvenRound({ pz, record, onBack, onAgain }) {
+  const item = useMemo(() => ovenItem(pz), [pz]);
+  const D = pz.dial === "F" ? DIAL_F : DIAL_C;
+  const [dial, setDial] = useState(D.start);
+  const [stage, setStage] = useState(pz.askExact ? "formula" : "dial"); // formula | dial | solved
+  const [typed, setTyped] = useState("");
+  const [wrongs, setWrongs] = useState(0);
+  const [msg, setMsg] = useState(null);
+  const [first, setFirst] = useState(null);
+  const [help, helpRef, useHelpKind] = useHelp();
+  const t0 = useRef(Date.now());
+  const pointerF = pz.dial === "F" ? dial : cToF(dial);
+  const unit = pz.dial === "F" ? "°F" : "°C";
+
+  const solve = (extraWrong = 0) => {
+    sfx.power();
+    const r = record("oven", item, { correct: wrongs + extraWrong === 0, help: helpRef.current, ms: Date.now() - t0.current, given: `${dial} ${unit}` });
+    setFirst(r.support); setStage("solved");
+  };
+  const checkFormula = () => {
+    if (!typed) return;
+    if (Number(typed) === pz.exact) { sfx.click(); setMsg({ kind: "good", text: `Yes! ${pz.mode === "cToF" ? `${pz.from} °C = ${pz.exact} °F exactly.` : `${pz.from} °F = ${pz.exact} °C exactly.`} Now set the dial.` }); setStage("dial"); setTyped(""); return; }
+    sfx.bump(); setWrongs((w) => w + 1);
+    setMsg({ kind: "bad", text: pz.mode === "cToF" ? `Not quite. Do ${pz.from} × 9 first, then ÷ 5, then + 32.` : `Not quite. Do ${pz.from} − 32 first, then × 5, then ÷ 9.` });
+    setTyped("");
+  };
+  const checkDial = () => {
+    if (dial === pz.answer) return solve();
+    sfx.bump(); setWrongs((w) => w + 1);
+    setMsg({ kind: "bad", text: pz.mode === "cToF" ? `The dial says ${dial} °F. The exact answer is ${pz.exact} °F, so look for the setting closest to that.` : `The dial says ${dial} °C, but the recipe needs ${pz.answer} °C.` });
+  };
+  const turn = (d) => setDial((v) => Math.max(D.min, Math.min(D.max, v + d * D.step)));
+  const onKey = useCallback((k) => setTyped((v) => editTyped(v, k, 4)), []);
+  useHardwareKeys(onKey, () => (stage === "formula" ? checkFormula() : stage === "dial" ? checkDial() : null), stage !== "solved");
+
+  return (
+    <div className="ms-panel">
+      <StationHead id="oven" onBack={onBack} story={pz.text} />
+      <div className="bk-cupwrap">
+        <OvenDial f={pointerF} />
+        <div className="bk-cupinfo">
+          <div className="bk-target">Recipe: <b>{pz.from} {pz.mode === "cToF" ? "°C" : "°F"}</b></div>
+          <div className="bk-now">Dial: <b>{dial} {unit}</b>{pz.dial === "F" ? <span className="ms-fine"> (about {Math.round(fToC(dial))} °C)</span> : <span className="ms-fine"> (about {Math.round(cToF(dial))} °F)</span>}</div>
+          <div className="ms-fine">{pz.mode === "cToF" ? "°F = °C × 9 ÷ 5 + 32" : "°C = (°F − 32) × 5 ÷ 9"}</div>
+        </div>
+      </div>
+      {stage === "formula" && (
+        <div className="bk-formula">
+          <p className="ms-story">Exact {pz.mode === "cToF" ? "°F" : "°C"}:</p>
+          <div className="typed">{showTyped(typed) || "?"}</div>
+          <div className="ms-actions"><button className="ms-go" onClick={checkFormula}>Check ✓</button></div>
+          <Keypad onKey={onKey} />
+        </div>
+      )}
+      {stage === "dial" && (
+        <>
+          <div className="bk-tray">
+            <button className="bk-measure" onClick={() => turn(-1)} aria-label="Cooler">◀ Cooler</button>
+            <button className="bk-measure" onClick={() => turn(1)} aria-label="Hotter">Hotter ▶</button>
+          </div>
+          <div className="ms-actions center"><button className="ms-go" onClick={checkDial}>Bake! 🔥</button></div>
+        </>
+      )}
+      {msg && stage !== "solved" && <div className={`ms-msg ${msg.kind}`} role="status">{msg.text}</div>}
+      {stage === "solved" && <div className="ms-msg good" role="status">Perfect! The oven is set to {pz.answer} {pz.mode === "cToF" ? "°F" : "°C"}. Levi smells something wonderful.</div>}
+      {stage !== "solved" && <Bolt used={help} onUse={useHelpKind} hint={item.hint} visual={null} part={{ text: item.text, answer: item.answer, steps: item.steps, showVisual: true, visual: { kind: "ovenDial", f: pointerF } }} />}
+      <Record r={first} />
+      {stage === "solved" && (
+        <div className="ms-actions">
+          <button className="ms-ghost" onClick={onAgain}>Another recipe 🌡️</button>
+          <button className="ms-go" onClick={() => onBack("oven")}>Back to the Bakery ➜</button>
         </div>
       )}
     </div>
