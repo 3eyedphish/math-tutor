@@ -28,6 +28,8 @@ export const MISTAKES = {
   scaledBothSides: { label: "Scaled both sides when only one changed", kid: "Only one side got longer, so the area grows by that one number." },
   scaledOneSide: { label: "Scaled only one side", kid: "Both sides got longer! The area grows across AND down, so multiply twice." },
   scaledOne: { label: "Scaled only some ingredients", kid: "Every ingredient changes by the same number, or the recipe won't work." },
+  time100: { label: "Treated an hour like 100 minutes", kid: "An hour has 60 minutes, not 100. 3:50 plus 12 minutes goes past 4:00." },
+  revenueAsProfit: { label: "Forgot to take away the costs", kid: "Profit is what is left AFTER paying for the ingredients." },
   addedNotScaled: { label: "Added instead of multiplying (same shape)", kid: "Same shape means times as big, not plus. If one side is 3 times as long, the other side is 3 times as long too." },
   readBackwards: { label: "Read the boards in the wrong order", kid: "The ones board is on the right. Read from the biggest board on the left to the ones board on the right." },
   convertWrongWay: { label: "Divided instead of multiplied (or the reverse)", kid: "Big unit to small unit makes MORE of them, so multiply. Small unit to big unit, divide." },
@@ -38,7 +40,7 @@ export const MISTAKES = {
   other: { label: "Different answer", kid: "" },
 };
 // Mistake types worth a targeted lesson when they repeat (small slips aren't).
-export const PATTERN_TYPES = new Set(["forgotCarry", "noRegroup", "roundWrongWay", "notRounded", "wrongPlace", "areaPerimeter", "halfPerimeter", "wrongOperation", "digitNotValue", "forgotAdjust", "adjustWrongWay", "placeValue", "digitOrder", "trustedDetective", "partialProducts", "doubledNotHalved", "addedTwo", "addedWrongGroup", "scaledBothSides", "scaledOneSide", "addedNotScaled", "convertWrongWay", "wrongFactor", "scaledOne"]);
+export const PATTERN_TYPES = new Set(["forgotCarry", "noRegroup", "roundWrongWay", "notRounded", "wrongPlace", "areaPerimeter", "halfPerimeter", "wrongOperation", "digitNotValue", "forgotAdjust", "adjustWrongWay", "placeValue", "digitOrder", "trustedDetective", "partialProducts", "doubledNotHalved", "addedTwo", "addedWrongGroup", "scaledBothSides", "scaledOneSide", "addedNotScaled", "convertWrongWay", "wrongFactor", "scaledOne", "time100", "revenueAsProfit"]);
 
 const digits = (s) => normalize(s).replace(/[^\dr]/g, "");
 
