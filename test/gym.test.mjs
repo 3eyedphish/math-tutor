@@ -5,7 +5,7 @@ import { freshState, upgradeState, chooseSkill, factKey } from "../src/engine/le
 import { isCorrect } from "../src/engine/check.js";
 import { classifyError } from "../src/engine/mistakes.js";
 import { WORLDS } from "../src/engine/themes.js";
-import { STATIONS, workoutPlan, gymItem, sprintItem, pickSprintFact, recordGym, gymDue, retryItem, fluency, strongCount, tableStrength, finishGym, FACT_COUNT } from "../src/gym/engine.js";
+import { STATIONS, workoutPlan, gymItem, sprintItem, pickSprintFact, upTo, factCount, tablesFor, recordGym, gymDue, retryItem, fluency, strongCount, tableStrength, finishGym, FACT_COUNT } from "../src/gym/engine.js";
 
 const W = WORLDS[0];
 const good = (it) => it.answer;
@@ -28,6 +28,16 @@ for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 2000; i++) {
 }
 for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
   const it = makeItem("factlinks", lv, W, {});
+  assert.ok(isCorrect(it, it.answer), `factlinks ${lv} checks`);
+  if (it.trickId) {
+    const n = it.answer.map ? it.answer.map(Number) : [Number(it.answer)];
+    if (it.trickId === "fives") { const k = +it.text.match(/5 × (\d+)/)[1]; assert.deepEqual(n, [10 * k, 5 * k]); }
+    if (it.trickId === "nines") { const k = +it.text.match(/9 × (\d+)/)[1]; assert.equal(n[2], 9 * k); assert.equal(10 * n[0] + n[1], 9 * k); assert.equal(n[0] + n[1], 9); }
+    if (it.trickId === "near") { const m = +it.text.match(/^(\d+) ×/)[1]; assert.equal(n[0], (m - 1) * (m + 1)); assert.equal(n[0], m * m - 1); }
+    if (it.trickId === "squares") { const m = +it.text.match(/\n(\d+) ×/)[1]; assert.equal(n[0], 2 * m + 1); assert.equal(n[1], (m + 1) ** 2); }
+    if (it.trickId === "elevens") { const k = +it.text.match(/11 × (\d+)/)[1]; assert.equal(n[1], 11 * k); assert.equal(n[0], Math.floor(k / 10) + (k % 10)); }
+    continue;
+  }
   if (lv === 1) { const n = it.answer.map(Number); if (n.length === 3) assert.equal(n[2], n[0] + n[1]); assert.equal(n.at(-1), Number(it.template.at(-1).pre.match(/^(\d+) × (\d+)/).slice(1).reduce((a, b) => a * b))); }
   if (lv === 2 || lv === 4) { const m = it.text.match(/^(\d+) × (\d+) = (\d+)\.\nSo (\d+) × (\d+) = \?$/); assert.ok(m, it.text); assert.equal(m[1] * m[2], +m[3]); assert.equal(m[4] * m[5], Number(it.answer)); }
 }
@@ -68,6 +78,28 @@ for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
     });
     assert.equal(t / b, p / a);
   }
+}
+
+// 1c. Tables to 20: off by default; when on, sprints use 13s–20s too and the hint splits off the ten.
+{
+  const st = freshState();
+  assert.equal(upTo(st), 12); assert.equal(factCount(st), FACT_COUNT);
+  for (let i = 0; i < 2000; i++) { const [a, b] = pickSprintFact(st, []); assert.ok(a <= 12 && b <= 12); }
+  st.gym.upTo = 20;
+  assert.equal(factCount(st), 66 + 88); assert.equal(tablesFor(st).at(-1), 20);
+  let teens = 0;
+  for (let i = 0; i < 3000; i++) {
+    const [a, b] = pickSprintFact(st, []);
+    assert.ok(a >= 2 && b >= 2 && a <= 20 && b <= 20 && Math.min(a, b) <= 12);
+    if (Math.max(a, b) >= 13) teens++;
+  }
+  assert.ok(teens > 300, `teen facts ${teens}`);
+  const it = sprintItem(17, 6, W);
+  assert.equal(it.answer, "102"); assert.ok(/10 × 6 \+ 7 × 6/.test(it.hint), it.hint);
+  assert.deepEqual(it.visual, { kind: "areaSplit", rows: 6, cols: 17, splits: [10] });
+  const r = recordGym(st, it, { correct: true, ms: 2000 });
+  assert.ok(r.clean && st.gym.facts["6x17"].n === 1);
+  for (let i = 0; i < 200; i++) { const g = gymItem(st, "sprint", W, []); assert.ok(isCorrect(g, g.answer)); }
 }
 
 // 2. Gym skills stay out of adventures unless a grown-up turns them on, for new and old profiles.

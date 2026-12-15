@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { STATIONS, STATION, workoutPlan, gymItem, gymDue, retryItem, recordGym, finishGym, gymState, fluency, strongCount, FACT_COUNT, tableStrength, TABLES } from "./engine.js";
+import { STATIONS, STATION, workoutPlan, gymItem, gymDue, retryItem, recordGym, finishGym, gymState, fluency, strongCount, factCount, tableStrength, TABLES, tablesFor } from "./engine.js";
 import { lessonNeed, buildLesson, recordLesson, LESSON_TEXT } from "../engine/lessons.js";
 import { makePickFact, factKey } from "../engine/learner.js";
 import { SKILL } from "../engine/skills.js";
@@ -161,7 +161,7 @@ export default function Gym({ profile, state, world, persist, onClose }) {
         <div className="row between"><button className="ghost small" onClick={onClose}>← Home</button><div className="pill">⭐ {state.stars}</div></div>
         <h1 className="title">🏋️ Math Gym</h1>
         <p className="sub">Short workouts that make math facts automatic. Fast and right makes a fact strong. 💪</p>
-        <div className="gym-strong"><b>{strong}</b> of {FACT_COUNT} facts are strong{g.focusTables.map((t) => <span key={t} className="gym-focus">{t}s: {tableStrength(state, t)}/11</span>)}</div>
+        <div className="gym-strong"><b>{strong}</b> of {factCount(state)} facts are strong{g.focusTables.map((t) => <span key={t} className="gym-focus">{t}s: {tableStrength(state, t)}/11</span>)}</div>
         <MuscleMap state={state} />
         <button className="primary big" onClick={() => start("workout")}>Start today's workout 🏋️</button>
         <p className="fine center">About 5 minutes: a warm-up, fact sprints, and a bit of every station.</p>
@@ -192,7 +192,7 @@ export default function Gym({ profile, state, world, persist, onClose }) {
         </div>
         {avg !== null && <p className="sub">Average fact time: {secs(avg)} (goal: under {secs(g.fastMs)})</p>}
         {s.strong.length > 0 && <div className="gym-newstrong"><b>New strong facts 💪</b><div>{s.strong.join(" · ")}</div></div>}
-        <p className="sub">{strongCount(state)} of {FACT_COUNT} facts are strong now.</p>
+        <p className="sub">{strongCount(state)} of {factCount(state)} facts are strong now.</p>
         <button className="primary big" onClick={() => start(kind)}>Go again</button>
         <button className="ghost big" onClick={() => setPhase("menu")}>Back to the gym</button>
       </div>
@@ -253,13 +253,13 @@ export default function Gym({ profile, state, world, persist, onClose }) {
   );
 }
 
-// Every fact from 2 × 2 to 12 × 12: strong, learning, or not tried yet. Focus tables are outlined.
+// Every fact from 2 × 2 to 12 × 12 (and 13s–20s when a grown-up turns them on): strong, learning, or not tried yet. Focus tables are outlined.
 export function MuscleMap({ state }) {
   const focus = gymState(state).focusTables;
   return (
     <table className="muscle" aria-label="Times tables: strong facts">
       <thead><tr><th>×</th>{TABLES.map((b) => <th key={b} className={focus.includes(b) ? "mm-focus" : ""}>{b}</th>)}</tr></thead>
-      <tbody>{TABLES.map((a) => (
+      <tbody>{tablesFor(state).map((a) => (
         <tr key={a}><th className={focus.includes(a) ? "mm-focus" : ""}>{a}</th>{TABLES.map((b) => {
           const f = fluency(state, a, b);
           return <td key={b} className={`mm-${f}${focus.includes(a) || focus.includes(b) ? " mm-f" : ""}`} title={`${a} × ${b} = ${a * b}`}>{f === "strong" ? "💪" : a * b}</td>;
