@@ -43,6 +43,8 @@ export const LESSON_TEXT = {
   families: { idea: "A fact family is three numbers that live in one house. The two on the roof multiply to make the one on top: 6 × 9 = 54. Division runs the house backwards: 54 ÷ 6 = 9 and 54 ÷ 9 = 6. To find a missing factor, write the division as a fraction and make the top and bottom smaller by the same amount.", trick: "6 × ? = 54 → 54/6 → halve both → 27/3 → 9. Like cutting every slice in half: everyone still gets the same amount." },
   measure: { idea: "Big units hold lots of small units. 1 tablespoon = 3 teaspoons, 1 cup = 16 tablespoons, 1 pound = 16 ounces. Going from a big unit to a small unit, multiply. Small to big, divide.", trick: "3 little spoons fill 1 big spoon. 16 big spoons fill a cup." },
   convert: { idea: "Metric and US are two languages for the same amount. A kitchen table translates them. Most of the numbers are 'about', because bakers round.", trick: "5, 15, 240: teaspoon, tablespoon and cup in mL." },
+  scale: { idea: "To make more or less, multiply EVERY ingredient by the same number. Change just one thing and the recipe breaks. Half a recipe means halve everything.", trick: "Triple 3/4: 3/4 + 3/4 + 3/4 = 9/4 = 2 1/4." },
+  ratio: { idea: "A ratio says 'for every'. 1 cup of juice for every 4 cups of water means each group of juice goes with 4 groups of water. Find how many groups you have, then multiply. Bakers also write amounts per 100 g of flour.", trick: "Count the groups first, then multiply by the other part." },
   properties: { idea: "You can change the ORDER or GROUPING of numbers you add or multiply and get the same answer. You can also break a number apart to make it easier.", trick: "3 × 7 is the same as 7 × 3. And 6 × 12 = 6 × 10 + 6 × 2." },
 };
 

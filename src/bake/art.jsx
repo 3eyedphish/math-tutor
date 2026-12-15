@@ -88,3 +88,42 @@ export function OvenDial({ f = 350 }) {
     </svg>
   );
 }
+
+// An index-card recipe: ingredient rows with the original amount and the amount after "× k".
+export function Recipe({ title = "Recipe card", rows = [], k = "" }) {
+  const rh = 30, H = 56 + rows.length * rh;
+  return (
+    <svg viewBox={`0 0 300 ${H}`} className="visual" style={{ maxHeight: 220 }} role="img" aria-label={`${title}: ${rows.map((r) => `${r.name} ${r.a}${r.b ? ` becomes ${r.b}` : ""}`).join(", ")} ${k}`}>
+      <rect x="4" y="4" width="292" height={H - 8} rx="10" fill={CREAM} stroke={INK} strokeWidth="3" />
+      <line x1="4" y1="34" x2="296" y2="34" stroke={ACCENT} strokeWidth="2" />
+      <text x="16" y="26" fontSize="14" fontWeight="800" fill={ACCENT}>🧁 {title}</text>
+      <text x="196" y="26" textAnchor="middle" fontSize="12" fill={INK}>now</text>
+      <text x="266" y="26" textAnchor="middle" fontSize="13" fontWeight="800" fill={ACCENT}>{k}</text>
+      {rows.map((r, i) => (
+        <g key={i}>
+          <line x1="12" y1={34 + (i + 1) * rh + 4} x2="288" y2={34 + (i + 1) * rh + 4} stroke="#d7ccc8" />
+          <text x="16" y={34 + (i + 1) * rh - 6} fontSize="14" fill={INK}>{r.name}</text>
+          <text x="196" y={34 + (i + 1) * rh - 6} textAnchor="middle" fontSize="15" fontWeight="700" fill={INK}>{r.a}</text>
+          <text x="266" y={34 + (i + 1) * rh - 6} textAnchor="middle" fontSize="15" fontWeight="800" fill={ACCENT}>{r.b ?? ""}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// "For every": one group drawn as a row of tiles per ingredient (a cups of A, b cups of B, optional c of C).
+export function Parts({ a = 1, b = 1, c, nameA = "A", nameB = "B", nameC = "C" }) {
+  const rows = [[a, nameA, "#ffe082"], [b, nameB, "#81d4fa"], ...(c ? [[c, nameC, "#bcaaa4"]] : [])];
+  const s = 26, W = Math.max(...rows.map((r) => r[0])) * s + 90;
+  return (
+    <svg viewBox={`0 0 ${W} ${rows.length * 34 + 20}`} className="visual" style={{ maxHeight: 150 }} role="img" aria-label={`One group: ${rows.map((r) => `${r[0]} ${r[1]}`).join(", ")}`}>
+      <text x="4" y="14" fontSize="11" fill={INK}>one group</text>
+      {rows.map(([n, name, col], i) => (
+        <g key={name} transform={`translate(0,${20 + i * 34})`}>
+          {Array.from({ length: n }, (_, j) => <rect key={j} x={j * s + 2} y="2" width={s - 4} height="24" rx="5" fill={col} stroke={INK} strokeWidth="1.5" />)}
+          <text x={n * s + 8} y="19" fontSize="13" fill={INK}>{n} {name}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}

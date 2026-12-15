@@ -105,6 +105,9 @@ function derive(it) {
   if (c.temp === "cToF") return cToF(c.from);
   if (c.temp === "fToC") return fToC(c.from);
   if (c.dial) return OVEN.map(([f]) => f).sort((a, b) => Math.abs(a - cToF(c.dial.c)) - Math.abs(b - cToF(c.dial.c)))[0];
+  if (c.mul) return c.mul.reduce((x, y) => x * y, 1);
+  if (c.ratio123) return c.ratio123.flour / 3; // one part
+  if (c.wetter) return c.wetter[0] > c.wetter[1] ? 0 : 1;
   if (c.weigh) return c.weigh[0].q * c.weigh[0].g > c.weigh[1].q * c.weigh[1].g ? 0 : 1;
   if (c.terms) {
     let v = 0;
@@ -119,11 +122,14 @@ function derive(it) {
 function given(it) {
   const a = it.answer, out = it.calc?.out;
   if (it.calc?.weigh) { const m = it.text.match(/more: (.*) or (.*)\?$/); return a === m[1] ? 0 : a === m[2] ? 1 : -1; }
+  if (it.calc?.ratio123) { const r = it.calc.ratio123; assert.ok(r.flour === 3 * r.sugar && r.butter === 2 * r.sugar); return Number(it.answer[it.answer.length - 1]); }
+  if (it.calc?.wetter) return it.answer === "Dough A" ? 0 : 1;
   if (it.calc?.dial) return parseInt(a, 10);
   if (it.answerType === "choice") return a;
   if (it.answerType === "blanks") {
     if (out?.frac) return Number(a[0]) / out.frac;
     if (out?.mixed) return Number(a[0]) + Number(a[1]) / out.mixed;
+    if (it.calc?.batches) { assert.equal(Number(a[0]) + Number(a[1]) / 2, it.calc.batches, "batches blanks"); return Number(a[2]); }
     if (out?.units) return Number(a[0]) * convertWithin(1, out.units[0], out.units[1]) + Number(a[1]);
     return Number(a[a.length - 1]);
   }

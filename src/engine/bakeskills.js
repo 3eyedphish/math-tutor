@@ -4,7 +4,7 @@
 // Each item carries `calc`, a structured copy of its math, so test/bake.test.mjs can re-derive the answer.
 // Rule: inside one system we write "="; between systems always "about" or "≈" (except exact formulas).
 import { rand, pick, chance, shuffle, cleanWrong } from "./util.js";
-import { GRAMS_PER_CUP, KITCHEN, OVEN, convertWithin, cToF, fToC, fracText } from "../bake/units.js";
+import { GRAMS_PER_CUP, KITCHEN, OVEN, convertWithin, cToF, fToC, fracText, fracGlyph } from "../bake/units.js";
 
 const num = (n) => String(n);
 // Decimals without float noise or trailing zeros: 1.25, 6.6, 22.5, 1500.
@@ -199,7 +199,99 @@ export function convert(level) {
   return convertTempLength();
 }
 
+// ── scale: Recipe Scaling ───────────────────────────────────────────────────
+const BAKES = ["cookies", "muffins", "cupcakes", "pancakes"];
+// A recipe-card picture: ingredient rows, the original amount, and the amount after "× k".
+const card = (rows, k) => ({ kind: "recipe", title: "Recipe card", rows, k });
+
+function scaleWhole() {
+  const things = pick(BAKES), s = pick([6, 8, 12, 24]), k = rand(2, 4), t = s * k;
+  if (chance(0.3)) {
+    const flour = rand(1, 3), sugar = rand(1, 2), total = (flour + sugar) * k;
+    return { text: `One batch needs ${flour} cup${flour > 1 ? "s" : ""} of flour and ${sugar} cup${sugar > 1 ? "s" : ""} of sugar.\nHow many cups of flour and sugar in all for ${k} batches?`, answerType: "number", answer: num(total), wrong: cleanWrong(total, [flour * k + sugar, flour + sugar, total + k, flour * sugar * k]), misconceptions: { [flour * k + sugar]: "scaledOne" }, hint: `Every ingredient grows by the same number. Multiply flour AND sugar by ${k}.`, steps: [`Flour: ${flour} × ${k} = ${flour * k}`, `Sugar: ${sugar} × ${k} = ${sugar * k}`, `${flour * k} + ${sugar * k} = ${total}`], visual: card([{ name: "flour", a: `${flour} c`, b: `${flour * k} c` }, { name: "sugar", a: `${sugar} c`, b: "?" }], `× ${k}`), calc: { mul: [flour + sugar, k] } };
+  }
+  const ing = pick([["eggs", 1, 4], ["cups of flour", 1, 4], ["sticks of butter", 1, 3]]), a = rand(ing[1], ing[2]), ans = a * k;
+  return { text: `A recipe makes ${s} ${things} and needs ${a} ${a === 1 ? ing[0].replace(/s$/, "").replace("cups of", "cup of").replace("sticks of", "stick of") : ing[0]}.\nHow many ${ing[0]} for ${t} ${things}?`, answerType: "number", answer: num(ans), wrong: cleanWrong(ans, [a + (t - s), a + k, k, ans + a]), misconceptions: { [a + (t - s)]: "addedNotScaled" }, hint: `${t} ${things} is ${k} times as many as ${s}. So you need ${k} times as much of everything.`, steps: [`${t} ÷ ${s} = ${k} batches`, `${a} × ${k} = ${ans}`], visual: card([{ name: ing[0], a: String(a), b: "?" }], `× ${k}`), calc: { mul: [a, t / s] }, story: (th) => `${th.hero} bakes ${t} ${things} instead of ${s}. The small recipe uses ${a} ${ing[0]}. How many ${ing[0]} now?` };
+}
+
+function scaleFractionWhole() {
+  const w = rand(2, 9), d = pick([3, 4, 5, 6, 8]), n = rand(1, d - 1), P = w * n;
+  if (P < d || P % d === 0) return scaleFractionWhole();
+  return { text: `${w} × ${fr(n, d)} = ?\nWrite the answer as a mixed number.`, answerType: "blanks", template: [{ pre: "Whole number: ", label: "?", post: "" }, { pre: "Fraction: ", label: "?", post: `/${d}` }], answer: [num(Math.floor(P / d)), num(P % d)], hint: `First find ${w} × ${n} = ${P}. Then see how many wholes are in ${fr(P, d)}.`, steps: [`${w} × ${fr(n, d)} = ${fr(P, d)}`, `${P} ÷ ${d} = ${Math.floor(P / d)} R ${P % d}`, `${fr(P, d)} = ${fracText(P, d)}`], visual: card([{ name: "flour", a: `${fracGlyph(n, d)} c`, b: "?" }], `× ${w}`), calc: { mul: [w, n / d], out: { mixed: d } }, story: (t) => `${t.hero} uses ${fr(n, d)} cup of flour for each batch and bakes ${w} batches. How many cups of flour in all? (Write a mixed number.)` };
+}
+
+function scaleHalve() {
+  const d = pick([2, 4]), w = rand(0, 2), n = rand(1, d - 1), top = w * d + n, amount = fracText(top, d);
+  return { text: `A recipe needs ${amount} cup${w ? "s" : ""} of milk.\nHalf a recipe needs ?/${2 * d} cup.`, answerType: "blanks", template: [{ pre: `Half of ${amount} = `, label: "?", post: `/${2 * d}` }], answer: [num(top)], hint: `Half means ÷ 2. Cut every piece in half: ${d}ths become ${2 * d}ths, and the top stays ${top}.`, steps: [`${amount} cup = ${fr(top, d)} cup`, `Half of ${fr(top, d)} = ${fr(top, 2 * d)}`], visual: { kind: "cup", fill: Math.round((top / d) * 48) }, calc: { mul: [top / d, 0.5], out: { frac: 2 * d } }, story: (t) => `${t.hero} only wants to bake half a recipe. The full recipe uses ${amount} cup${w ? "s" : ""} of milk. How much milk is half? (Answer as ?/${2 * d})` };
+}
+
+function scaleOneAndHalf() {
+  const p = rand(1, 4), v = chance(0.5) ? "flour" : "sugar", total = p * 1.5;
+  const text = `A recipe uses ${p} cup${p > 1 ? "s" : ""} of ${v} per batch.\nHow many cups of ${v} for 1 1/2 batches?`;
+  const steps = [`1 batch = ${p} cup${p > 1 ? "s" : ""}`, `Half a batch = ${p % 2 ? fr(p, 2) : p / 2} cup${p === 2 ? "" : "s"}`, `${p} + ${p % 2 ? fr(p, 2) : p / 2} = ${fracText(p * 3, 2)}`];
+  const visual = card([{ name: v, a: `${p} c`, b: "?" }], "× 1½");
+  if (p % 2 === 0) return { text, answerType: "number", answer: num(total), wrong: cleanWrong(total, [p + 1, p * 2, p + 1.5, total + 1]), hint: `1 1/2 batches is one whole batch plus half a batch.`, steps, visual, calc: { mul: [p, 1.5] } };
+  return { text, answerType: "blanks", template: [{ pre: "Cups: ", label: "?", post: "" }, { pre: " and ", label: "?", post: "/2" }], answer: [num(Math.floor(total)), "1"], hint: `1 1/2 batches is one whole batch plus half a batch.`, steps, visual, calc: { mul: [p, 1.5], out: { mixed: 2 } } };
+}
+
+function scaleServings() {
+  if (chance(0.35)) {
+    const b = pick([100, 150, 200, 250, 300, 400, 500]), a = dec(b * 1.5);
+    return { text: `Butter: ${b} g per batch.\n${b} × 1.5 = ? g for 1 1/2 batches.`, answerType: "number", allowDot: true, answer: a, wrong: [dec(b * 2), dec(b + 1.5), dec(b / 2)].filter((w) => w !== a), hint: `1.5 batches = 1 batch + half a batch. Half of ${b} is ${b / 2}.`, steps: [`Half of ${b} = ${b / 2}`, `${b} + ${b / 2} = ${a}`], calc: { mul: [b, 1.5] } };
+  }
+  const s = pick([6, 8, 12, 24]), k = rand(1, 3), t = s * k + s / 2, p = pick([2, 4, 6]), total = p * k + p / 2;
+  return { text: `A recipe makes ${s} muffins and uses ${p} cups of flour.\nYou need ${t} muffins. How many batches, and how many cups of flour?`, answerType: "blanks", template: [{ pre: "Batches: ", label: "?", post: "" }, { pre: " and ", label: "?", post: "/2" }, { pre: "Cups of flour: ", label: "?", post: "" }], answer: [num(k), "1", num(total)], hint: `${t} ÷ ${s} tells you how many batches. Then multiply the flour by that many batches.`, steps: [`${t} ÷ ${s} = ${k} R ${s / 2}, so ${k} and 1/2 batches`, `${p} × ${k} = ${p * k}, and half of ${p} is ${p / 2}`, `${p * k} + ${p / 2} = ${total} cups`], visual: card([{ name: "muffins", a: String(s), b: String(t) }, { name: "flour", a: `${p} c`, b: "?" }], "× ?"), calc: { mul: [t / s, p], batches: t / s } };
+}
+
+export function scale(level) {
+  if (level === 1) return scaleWhole();
+  if (level === 2) return scaleFractionWhole();
+  if (level === 3) return scaleHalve();
+  if (level === 4) return scaleOneAndHalf();
+  return scaleServings();
+}
+
+// ── ratio: Baker's Ratios ───────────────────────────────────────────────────
+const MIXES = [["juice", "water"], ["flour", "water"], ["sugar", "butter"], ["milk", "oil"]];
+function ratioForEvery() {
+  const [A, B] = pick(MIXES), x = pick([1, 2, 3]), y = pick([2, 3, 4, 5]), m = rand(2, 6), k = x * m, ans = y * m;
+  if (x === y) return ratioForEvery();
+  return { text: `Mix ${x} cup${x > 1 ? "s" : ""} of ${A} for every ${y} cups of ${B}.\nYou use ${k} cups of ${A}. How many cups of ${B}?`, answerType: "number", answer: num(ans), wrong: cleanWrong(ans, [y + (k - x), ans + y, k, ans - x]), misconceptions: { [y + (k - x)]: "addedNotScaled" }, hint: `How many groups of ${x} cup${x > 1 ? "s" : ""} of ${A} make ${k}? Each group needs ${y} cups of ${B}.`, steps: [`${k} ÷ ${x} = ${m} groups`, `${m} × ${y} = ${ans} cups of ${B}`], visual: { kind: "parts", a: x, b: y, nameA: A, nameB: B }, calc: { mul: [k / x, y] } };
+}
+
+function ratio123() {
+  const u = pick([20, 25, 30, 40, 50, 60, 75, 100]), which = rand(0, 1);
+  if (which === 0) return { text: `1-2-3 shortbread: sugar, butter and flour weigh 1 : 2 : 3.\nYou use ${3 * u} g of flour.`, answerType: "blanks", template: [{ pre: "Butter = ", label: "?", post: " g" }, { pre: "Sugar = ", label: "?", post: " g" }], answer: [num(2 * u), num(u)], hint: `Flour is 3 parts. Find the size of 1 part: ${3 * u} ÷ 3.`, steps: [`1 part = ${3 * u} ÷ 3 = ${u} g`, `Butter is 2 parts: 2 × ${u} = ${2 * u} g`, `Sugar is 1 part = ${u} g`], visual: { kind: "parts", a: 1, b: 2, c: 3, nameA: "sugar", nameB: "butter", nameC: "flour" }, calc: { ratio123: { flour: 3 * u, butter: 2 * u, sugar: u } } };
+  return { text: `1-2-3 shortbread: sugar, butter and flour weigh 1 : 2 : 3.\nYou use ${2 * u} g of butter.`, answerType: "blanks", template: [{ pre: "Flour = ", label: "?", post: " g" }, { pre: "Sugar = ", label: "?", post: " g" }], answer: [num(3 * u), num(u)], hint: `Butter is 2 parts. Find the size of 1 part: ${2 * u} ÷ 2.`, steps: [`1 part = ${2 * u} ÷ 2 = ${u} g`, `Flour is 3 parts: 3 × ${u} = ${3 * u} g`, `Sugar is 1 part = ${u} g`], visual: { kind: "parts", a: 1, b: 2, c: 3, nameA: "sugar", nameB: "butter", nameC: "flour" }, calc: { ratio123: { flour: 3 * u, butter: 2 * u, sugar: u } } };
+}
+
+const PERCENTS = [["water", "water", [60, 65, 70, 75]], ["salt", "salt", [2]], ["yeast", "yeast", [1]]];
+function ratioPercent() {
+  const [name, , pcts] = pick(PERCENTS), p = pick(pcts), m = rand(2, 6), flour = 100 * m, ans = p * m;
+  return { text: `Bakers write amounts per 100 g of flour.\nA dough has ${p} g of ${name} for every 100 g of flour.\nHow many grams of ${name} for ${flour} g of flour?`, answerType: "number", answer: num(ans), wrong: cleanWrong(ans, [p + flour - 100, p * 100, flour - p, ans + p]), misconceptions: { [p + flour - 100]: "addedNotScaled" }, hint: `${flour} g of flour is ${m} groups of 100 g. Each group needs ${p} g of ${name}.`, steps: [`${flour} ÷ 100 = ${m} groups`, `${m} × ${p} = ${ans} g`], calc: { mul: [flour / 100, p] } };
+}
+
+function ratioReverse() {
+  if (chance(0.55)) {
+    const p = pick([60, 65, 70, 75]), m = rand(2, 6), water = p * m, ans = 100 * m;
+    return { text: `A dough should have ${p} g of water for every 100 g of flour.\nYou have ${water} g of water. How many grams of flour?`, answerType: "number", answer: num(ans), wrong: cleanWrong(ans, [water + 100 - p, water * 100, water - p, ans + 100]), hint: `How many groups of ${p} g of water are in ${water} g? Each group goes with 100 g of flour.`, steps: [`${water} ÷ ${p} = ${m} groups`, `${m} × 100 = ${ans} g of flour`], calc: { mul: [water / p, 100] } };
+  }
+  const pa = pick([55, 60, 65, 70, 75, 80]), d = pick([2, 4, 5, 10, 20, 25]), n = rand(1, d - 1), pb = (100 * n) / d;
+  if (pb === pa) return ratioReverse();
+  const win = pa > pb ? "Dough A" : "Dough B";
+  return { text: `Dough A has ${pa} g of water for every 100 g of flour.\nDough B has ${n} g of water for every ${d} g of flour.\nWhich dough is wetter?`, answerType: "choice", choices: ["Dough A", "Dough B"], answer: win, hint: `Compare them per 100 g of flour. Dough B: ${d} × ${100 / d} = 100, so multiply ${n} by ${100 / d} too.`, steps: [`Dough B: ${n} × ${100 / d} = ${pb} g per 100 g of flour`, `${pa} and ${pb}: ${pa > pb ? "A" : "B"} has more water`], calc: { wetter: [pa, pb] } };
+}
+
+export function ratio(level) {
+  if (level === 1) return ratioForEvery();
+  if (level === 2) return ratio123();
+  if (level === 3) return ratioPercent();
+  return ratioReverse();
+}
+
 export const BAKE_SKILLS = [
   { id: "measure", name: "Kitchen Measuring", emoji: "🥄", maxLevel: 5, gen: measure, bake: true, links: [9, 12, 13] },
   { id: "convert", name: "Metric ↔ US Kitchen", emoji: "🌍", maxLevel: 4, gen: convert, bake: true, links: [12, 13] },
+  { id: "scale", name: "Recipe Scaling", emoji: "⚖️", maxLevel: 5, gen: scale, bake: true, links: [5, 10, 12] },
+  { id: "ratio", name: "Baker's Ratios", emoji: "🍞", maxLevel: 4, gen: ratio, bake: true, links: [6] },
 ];
