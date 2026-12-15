@@ -29,3 +29,10 @@ export function answerText(item) {
   if (item.answerType === "number") return Number(a).toLocaleString("en-US");
   return a;
 }
+
+// Index of the first empty blank in a fill-in answer, or -1 when every blank has something.
+// The app never grades a fill-in while a blank is still empty: it moves to that blank instead.
+export function firstEmptyBlank(item, response) {
+  if (item.answerType !== "blanks") return -1;
+  return item.answer.findIndex((_, i) => !String((response || [])[i] ?? "").trim());
+}
