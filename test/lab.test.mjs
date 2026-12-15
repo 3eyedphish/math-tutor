@@ -125,7 +125,31 @@ const sortIt = makeItem("strings", 2, W, {});
 assert.equal(classifyError(sortIt, "1: red only"), "other");
 finishLab(s2, { kind: "mix", n: 9, clean: 7 });
 assert.equal(labState(s2).sessions, 1);
-assert.equal(labPlan("mix").length, 9);
-assert.deepEqual(STATIONS.map((x) => x.skill), ["minicomp", "arrows", "strings"]);
+assert.equal(labPlan("mix").length, 11);
+assert.deepEqual(STATIONS.map((x) => x.skill), ["minicomp", "arrows", "strings", "nature"]);
+
+// Nature's Numbers: answers re-derived from the question, for every form at every level.
+{
+  const FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987];
+  const seen = new Set();
+  for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 3000; i++) {
+    const it = makeItem("nature", lv, W, {});
+    seen.add(it.natureKind);
+    assert.ok(it.steps?.length && !/undefined|NaN/.test(it.text + it.steps.join()), it.text);
+    assert.ok(labCorrect(it, it.answer), `nature ${it.natureKind} checks`);
+    const nums = (t) => t.split("\n")[1].split(", ").map((x) => (x === "?" ? null : Number(x)));
+    if (it.natureKind === "fibNext") { const q = it.text.split("\n")[1].replace(", ?", "").split(", ").map(Number); assert.equal(Number(it.answer), q.at(-1) + q.at(-2)); }
+    if (it.natureKind === "fibMissing") { const q = nums(it.text), h = q.indexOf(null); assert.equal(Number(it.answer), q[h - 1] + q[h - 2]); assert.equal(q[h + 1], q[h - 1] + Number(it.answer)); }
+    if (it.natureKind === "spirals") { const a = +it.text.match(/there are (\d+) spirals/)[1]; assert.equal(Number(it.answer), FIB[FIB.lastIndexOf(a) + 1]); }
+    if (it.natureKind === "petals") { assert.ok(FIB.includes(Number(it.answer))); assert.equal(it.choices.filter((c) => FIB.includes(Number(c))).length, 1); }
+    if (it.natureKind === "goldenCompare") { const [, t, b] = it.text.match(/^(\d+) ÷ (\d+)/).map(Number); assert.equal(it.answer, t / b < (1 + Math.sqrt(5)) / 2 ? "less" : "more"); }
+    if (it.natureKind === "goldenDivide") { const [, t, b] = it.text.match(/number (\d+) by the one before it, (\d+)/).map(Number); assert.equal(`${it.answer[0]}.${it.answer[1]}`, String(Math.floor((t / b) * 10) / 10).padEnd(3, ".0").replace(/^(\d)$/, "$1.0")); }
+    if (it.natureKind === "pi") { const d = +it.text.match(/is (\d+) cm across/)[1]; assert.deepEqual(it.answer, [String(3 * d), String(Math.round(Math.PI * d))]); }
+    if (it.natureKind === "between") { const v = parseFloat(it.text.match(/= ([\d.]+)…/)[1]); assert.deepEqual(it.answer.map(Number), [Math.floor(v), Math.floor(v) + 1]); }
+    if (it.natureKind === "which") { const [, lo, hi] = it.text.match(/between (\d+) and (\d+)/).map(Number); const v = parseFloat(it.answer.split("= ")[1]); assert.ok(v > lo && v < hi); }
+    if (it.natureKind === "repeat") { const [, n, d, k] = it.text.match(/^(\d+)\/(\d+)[^]*digit number (\d+)/).map(Number); assert.equal(Number(it.answer), Math.floor((n * 10 ** k) / d) % 10); }
+  }
+  assert.equal(seen.size, 10, [...seen].join());
+}
 
 console.log("lab tests passed");

@@ -5,6 +5,7 @@
 //   "mini": she puts checkers on minicomputer boards (response = boards)
 //   "sort": she puts each number in a region of the strings (response = region per number)
 import { rand, pick, chance, shuffle, cleanWrong, fmt } from "./util.js";
+import { nature } from "./natureskills.js";
 
 const num = (n) => String(n);
 
@@ -360,4 +361,5 @@ export const LAB_SKILLS = [
   { id: "minicomp", name: "Minicomputer", emoji: "🟫", maxLevel: 5, gen: minicomp, lab: true },
   { id: "arrows", name: "Arrow Roads", emoji: "🏹", maxLevel: 5, gen: arrows, lab: true },
   { id: "strings", name: "String Game", emoji: "🧶", maxLevel: 5, gen: strings, lab: true },
+  { id: "nature", name: "Nature's Numbers", emoji: "🌻", maxLevel: 5, gen: nature, lab: true },
 ];

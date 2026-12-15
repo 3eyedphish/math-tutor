@@ -104,6 +104,8 @@ table.data thead th { background: color-mix(in srgb, var(--accent) 15%, transpar
 .nl-dot { fill: var(--accent); }
 .dot { fill: var(--accent); }
 .dot-alt { fill: color-mix(in srgb, var(--accent) 55%, #000); }
+.lab-fib { display: flex; justify-content: center; margin: 0.4rem 0; }
+.lab-fib svg { height: 200px; width: auto; max-width: 100%; }
 .food-pics { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin: 0.4rem 0; }
 .food-pics svg { height: 170px; width: auto; max-width: 100%; }
 .food-tray svg { height: auto; max-height: 230px; }

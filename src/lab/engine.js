@@ -12,6 +12,7 @@ export const STATIONS = [
   { id: "mini", title: "Minicomputer", emoji: "🟫", skill: "minicomp", blurb: "Checkers on 8-4-2-1 boards. Build, read, trade and add big numbers." },
   { id: "arrows", title: "Arrow Roads", emoji: "🏹", skill: "arrows", blurb: "Dots and coloured arrows. Find the missing dots and the secret rules." },
   { id: "strings", title: "String Game", emoji: "🧶", skill: "strings", blurb: "Sort numbers into loops of string. Crack the hidden labels." },
+  { id: "nature", title: "Nature's Numbers", emoji: "🌻", skill: "nature", blurb: "Fibonacci spirals, the golden ratio, π and numbers that never end." },
 ];
 export const STATION = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 export const STATION_OF_SKILL = Object.fromEntries(STATIONS.map((s) => [s.skill, s.id]));
@@ -49,10 +50,20 @@ export const INTRO = {
     example: { kind: "strings", preds: ["even", "lt20"], labels: ["even numbers", "less than 20"], placed: [{ n: 8, r: "ab" }, { n: 30, r: "a" }, { n: 7, r: "b" }, { n: 25, r: "out" }] },
     exampleNote: "8 is even AND less than 20, so it's in the middle. 25 is neither, so it's outside.",
   },
+  nature: {
+    title: "Nature's Numbers",
+    lines: [
+      "Start with 1 and 1. Each new number is the two before it added together: 1, 1, 2, 3, 5, 8, 13…",
+      "These Fibonacci numbers show up in flower petals, pinecones and sunflower seeds.",
+      "Divide each one by the one before and you get closer and closer to 1.618…, the golden ratio.",
+      "Some famous numbers never end and never repeat, like π (3.14159…), the number of diameters that fit around any circle.",
+    ],
+    example: { kind: "fib", k: 7 }, exampleNote: "Squares of 1, 1, 2, 3, 5, 8 and 13 fit together, and the curve through them makes a spiral like a snail shell.",
+  },
 };
 
 // Today's lab: a few of each station, mixed. Or one station on its own.
-const MIX = ["mini", "arrows", "strings", "mini", "strings", "arrows", "mini", "arrows", "strings"];
+const MIX = ["mini", "arrows", "strings", "nature", "mini", "strings", "arrows", "nature", "mini", "arrows", "strings"];
 export const labPlan = (kind) => (kind === "mix" ? [...MIX] : Array(8).fill(kind));
 
 export const labState = (st) => (st.lab ||= { intro: {}, sessions: 0, log: [] });
