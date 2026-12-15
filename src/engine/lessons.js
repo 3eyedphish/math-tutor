@@ -12,7 +12,7 @@ import { studyRanges, clampLevel } from "./units.js";
 export const LESSON_TEXT = {
   mental: { idea: "Mental math is about making numbers friendly. Break them into tens and ones, or nudge one number to a round number and fix it up after.", trick: "Make it friendly, then fix it up! 199 + 45 is 200 + 45, then take 1 away." },
   facts: { idea: "A times fact is equal groups. 6 × 4 means 6 groups of 4. You can build a hard fact from easy ones you already know.", trick: "Stuck on 7 × 8? Do 5 × 8 = 40 and 2 × 8 = 16, then 40 + 16 = 56." },
-  division: { idea: "Division shares a number into equal groups. Every division fact has a times fact hiding inside it.", trick: "To find 56 ÷ 8, ask: 8 times what makes 56? Think multiplication!" },
+  division: { idea: "Division shares a number into equal groups. Every division fact has a times fact hiding inside it. A fraction bar means divided by, so 54 ÷ 6 is the same as 54/6.", trick: "To find 56 ÷ 8, ask: 8 times what makes 56? Or shrink the fraction the class way: 54/6 = 27/3 = 9." },
   rounding: { idea: "Rounding finds the nearest friendly number. Look at the digit just to the right of the place you're rounding to.", trick: "5 or more, raise the score. 4 or less, let it rest." },
   estimate: { idea: "An estimate is a smart guess. Round the numbers first, then do the easy math. It tells you if an exact answer makes sense.", trick: "Round, then add or subtract. If an answer is far from your estimate, something went wrong." },
   add: { idea: "Line the numbers up by place and add from right to left: ones, then tens, then hundreds. When a column makes 10 or more, carry the ten to the next column.", trick: "Ones first! 10 ones make 1 ten, so carry it over." },
@@ -40,6 +40,7 @@ export const LESSON_TEXT = {
   doubling: { idea: "Doubling means two of the same: double 7 is 7 + 7 = 14. Halving splits a number into two equal parts. Doubling builds hard times tables from easy ones: 4s are double 2s, 8s are double 4s, and 12s are double 6s.", trick: "Big number? Double the tens, double the ones, then add: double 36 = 60 + 12 = 72." },
   factlinks: { idea: "Every times fact is linked to others. 12 × 7 is 10 × 7 plus 2 × 7. 9 × 7 is one 7 less than 10 × 7. If you know one fact, you can find its neighbours.", trick: "Split the 12! 12 × 6 = 10 × 6 + 2 × 6 = 60 + 12 = 72." },
   shapes: { idea: "A rectangle of squares is a times fact you can see: 12 by 4 is 12 × 4 squares. Stretch one side 2 times as long and the area doubles. Stretch both sides and it grows 2 × 2 = 4 times.", trick: "Same shape means MULTIPLY both sides by the same number, never add." },
+  families: { idea: "A fact family is three numbers that live in one house. The two on the roof multiply to make the one on top: 6 × 9 = 54. Division runs the house backwards: 54 ÷ 6 = 9 and 54 ÷ 9 = 6. To find a missing factor, write the division as a fraction and make the top and bottom smaller by the same amount.", trick: "6 × ? = 54 → 54/6 → halve both → 27/3 → 9. Like cutting every slice in half: everyone still gets the same amount." },
   properties: { idea: "You can change the ORDER or GROUPING of numbers you add or multiply and get the same answer. You can also break a number apart to make it easier.", trick: "3 × 7 is the same as 7 × 3. And 6 × 12 = 6 × 10 + 6 × 2." },
 };
 

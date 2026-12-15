@@ -7,7 +7,7 @@ import { classifyError } from "./mistakes.js";
 import { creditLessonTransfer } from "./lessons.js";
 import { studyRanges, clampLevel } from "./units.js";
 
-const START_LEVEL = { doubling: 1, factlinks: 1, shapes: 1, mental: 2, facts: 3, division: 1, rounding: 2, estimate: 1, add: 3, subtract: 3, missing: 1, placevalue: 2, tables: 1, words: 1, area: 1, properties: 1, compare: 1, multiply: 1 };
+const START_LEVEL = { doubling: 1, factlinks: 1, shapes: 1, families: 1, mental: 2, facts: 3, division: 1, rounding: 2, estimate: 1, add: 3, subtract: 3, missing: 1, placevalue: 2, tables: 1, words: 1, area: 1, properties: 1, compare: 1, multiply: 1 };
 // The class starts the year on Topic 1; skills from later topics stay off until a grown-up moves this on.
 export const DEFAULT_COVERED = 2;
 export const topicOn = (s, through) => !s.gym && !s.lab && (!s.topic || s.topic <= through);

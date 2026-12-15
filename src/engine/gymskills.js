@@ -3,6 +3,7 @@
 // why it works (area models, stretching and scaling, ratios).
 // Same item format as skills.js, so lessons, mistakes and reviews all work.
 import { rand, pick, chance, shuffle, cleanWrong } from "./util.js";
+import { missingFactorSteps } from "../class/engine.js";
 
 const num = (n) => String(n);
 // Hard facts first: 12s, then 6s–9s, then the rest.
@@ -125,8 +126,52 @@ function shapeLab(level, theme) {
   return { text: `In this pattern, every group has ${a} blue tiles and ${b} gold tiles. There are ${blue} blue tiles. How many gold tiles?`, answerType: "number", answer: num(gold), wrong: cleanWrong(gold, [add, gold + b, blue]), misconceptions: mis, hint: `How many groups make ${blue} blue tiles?`, steps: [`${blue} ÷ ${a} = ${kk} groups`, `${kk} × ${b} = ${gold} gold tiles`], visual: { kind: "ratio", a, b }, showVisual: true };
 }
 
+// ── Fact families: the worksheet house and the class's ×/÷ bridge ───────────
+// The house has the two factors on the roof and the product on top. Division
+// runs the house backwards. The bridge is the teacher's method from class:
+// 6 × ? = 54  →  ? = 54 ÷ 6 = 54/6 = 27/3 = 9 (shrink the top and bottom together).
+const famPick = () => [pick([12, 12, 11, 9, 8, 7, 6, 4, 3]), rand(3, 12)];
+const RED = { 2: "Halve the top and the bottom", 3: "Divide the top and the bottom by 3", 5: "Divide the top and the bottom by 5", 7: "Divide the top and the bottom by 7" };
+function bridge(a, p) {
+  const { answer, steps } = missingFactorSteps(a, p);
+  const tmpl = [], ans = [];
+  const say = [`${a} × ? = ${p} means ? = ${p} ÷ ${a}`, `Write it as a fraction: ${p}/${a}`];
+  let last = steps[0];
+  for (const s of steps.slice(1)) {
+    if (s.bot === 1) break;
+    last = s;
+    tmpl.push({ pre: `${RED[s.by]}: `, label: "?", post: `/${s.bot}` });
+    ans.push(String(s.top));
+    say.push(`${RED[s.by]}: ${s.top}/${s.bot}`);
+  }
+  tmpl.push({ pre: "So ? = ", label: "?", post: "" });
+  ans.push(String(answer));
+  say.push(`${last.top} ÷ ${last.bot} = ${answer}`, `Check: ${a} × ${answer} = ${p}`);
+  return { text: `${a} × ? = ${p}\nDivision undoes it: ? = ${p} ÷ ${a} = ${p}/${a}\nShrink the fraction to find ?`, answerType: "blanks", template: tmpl, answer: ans, hint: `Division undoes multiplication: ? = ${p} ÷ ${a}. Write it as ${p}/${a}, then make the top and bottom smaller by the same amount.`, steps: say, visual: a <= 12 ? { kind: "array", rows: a, cols: answer } : undefined, fact: a <= 12 && answer <= 12 ? [a, answer] : undefined };
+}
+function families(level) {
+  const [a, b] = famPick(), p = a * b;
+  if (level === 1) {
+    // Product on top is missing: fill it, then run the house backwards.
+    return { fact: [a, b], text: `Fill in the fact family house.`, answerType: "blanks", template: [{ pre: `${a} × ${b} = `, label: "?", post: "" }, { pre: `${p} ÷ ${a} = `, label: "?", post: "" }, { pre: `${p} ÷ ${b} = `, label: "?", post: "" }], answer: [String(p), String(b), String(a)], hint: `The roof numbers multiply to make the top. Division starts at the top and splits by one side.`, steps: [`${a} × ${b} = ${p}`, `${b} × ${a} = ${p}`, `${p} ÷ ${a} = ${b}`, `${p} ÷ ${b} = ${a}`], visual: { kind: "house", top: "?", left: a, right: b }, showVisual: true, mental: true };
+  }
+  if (level === 2) {
+    // One side of the roof is missing.
+    return { fact: [a, b], text: `One number fell off the roof. Find it, then finish the family.`, answerType: "blanks", template: [{ pre: `${a} × `, label: "?", post: ` = ${p}` }, { pre: `${p} ÷ ${a} = `, label: "?", post: "" }, { pre: `${p} ÷ `, label: "?", post: ` = ${a}` }], answer: [String(b), String(b), String(b)], hint: `Think: ${a} times what makes ${p}?`, steps: [`${a} × ${b} = ${p}`, `${p} ÷ ${a} = ${b}`, `${p} ÷ ${b} = ${a}`], visual: { kind: "house", top: p, left: a, right: "?" }, showVisual: true, mental: true };
+  }
+  if (level === 3) {
+    // The bridge with times-table numbers (even divisors give a chain to shrink).
+    const d = pick([4, 6, 6, 8, 8, 9, 12, 12, 10]), q = rand(3, 12);
+    return bridge(d, d * q);
+  }
+  // Level 4: the bridge into bigger division (2-digit divisors that halve down).
+  const d = pick([14, 16, 18, 15, 24, 12]), q = rand(3, 9);
+  return bridge(d, d * q);
+}
+
 export const GYM_SKILLS = [
   { id: "doubling", name: "Double & Halve", emoji: "✌️", maxLevel: 5, gen: doubling, gym: true },
   { id: "factlinks", name: "Fact Links", emoji: "🔗", maxLevel: 4, gen: factLinks, gym: true },
   { id: "shapes", name: "Shape Lab", emoji: "🟦", maxLevel: 5, gen: shapeLab, gym: true },
+  { id: "families", name: "Fact Families", emoji: "🏠", maxLevel: 4, gen: families, gym: true },
 ];

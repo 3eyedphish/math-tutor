@@ -40,6 +40,7 @@ export function describePicture(v) {
   if (v.kind === "areaSplit") return `A rectangle of squares, ${v.rows} rows by ${v.cols} columns, with a line splitting it after column ${(v.splits || []).join(" and ")} so it shows two smaller rectangles.`;
   if (v.kind === "areaModel") return `An area model (boxes, not to scale) with ${v.rows.join(" + ")} down the side and ${v.cols.join(" + ")} across the top. Box contents: ${v.rows.map((r, i) => v.cols.map((c, j) => `${r} × ${c} = ${v.cells?.[i]?.[j] ?? "?"}`).join("; ")).join("; ")}.`;
   if (v.kind === "scale") return `Two rectangles of squares: a small one ${v.w} wide and ${v.h} tall, and a big one ${v.w * v.kw} wide and ${v.hideBig === "h" ? "of unknown height" : `${v.h * v.kh} tall`}.`;
+  if (v.kind === "house") return `A fact family house: ${v.left} and ${v.right} on the two sides of the roof, ${v.top} at the top (a ? means that number is missing). The roof numbers multiply to make the top.`;
   if (v.kind === "ratio") return `A repeating tile pattern: every group has ${v.a} blue tiles and ${v.b} gold tiles.`;
   if (v.kind === "rect") return `A rectangle ${v.w} ${v.unit || ""} long and ${v.h} ${v.unit || ""} wide${v.grid ? ", drawn on a grid of unit squares" : ""}.`;
   return `A ${v.kind} picture: ${JSON.stringify(v).slice(0, 400)}`;
