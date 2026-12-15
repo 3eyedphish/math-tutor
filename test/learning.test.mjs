@@ -121,6 +121,20 @@ expect(classifyError({ answerType: "number", answer: "352" }, "253") === "digitO
   expect(isCorrect({ answerType: "number", answer: "1200" }, "1,200") && isCorrect({ answerType: "number", answer: "21r1" }, "21r1"), "whole numbers still check");
 }
 
+// 9. Baker track skills start off, stay off when the class moves on, and old saved states get st.bake.
+{
+  const bake = SKILLS.filter((x) => x.bake);
+  expect(bake.length >= 2, "bake skills are registered");
+  const st = freshState();
+  expect(bake.every((x) => st.skills[x.id].focus === "off"), "bake skills start off");
+  expect(st.bake && st.bake.inAdventures === "bakery" && st.bake.buddyName === "Levi", "fresh state has bake settings");
+  setCoveredThrough(st, 16);
+  expect(bake.every((x) => st.skills[x.id].focus === "off"), "setCoveredThrough leaves bake skills off");
+  for (let i = 0; i < 300; i++) { const sk = chooseSkill(st, []); expect(!SKILLS.find((x) => x.id === sk).bake, `chose baker skill ${sk} while off`); }
+  const old = upgradeState({ ...freshState(), bake: undefined });
+  expect(old.bake && old.bake.chapters && Array.isArray(old.bake.notebook), "upgradeState adds st.bake");
+}
+
 console.log("misconceptions checked:", JSON.stringify(named));
 if (failures) { console.log(`${failures} FAILURES`); process.exit(1); }
 console.log("ALL PASS");

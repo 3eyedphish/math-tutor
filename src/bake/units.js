@@ -25,6 +25,7 @@ export const KITCHEN = { in_cm: 2.5, oz_g: 28, lb_g: 450, kg_lb: 2.2, cup_ml: 24
 // US volume in teaspoons (exact), US weight in oz, metric in the smallest unit of each family.
 export const US_VOLUME = { tsp: 1, tbsp: 3, floz: 6, cup: 48, pint: 96, quart: 192, gallon: 768 };
 export const US_WEIGHT = { oz: 1, lb: 16 };
+export const US_LENGTH = { in: 1, ft: 12 };
 export const METRIC = { mL: 1, L: 1000, g: 1, kg: 1000, mm: 1, cm: 10, m: 1000 };
 
 export const GRAMS_PER_CUP = {
@@ -75,4 +76,30 @@ export function fracGlyph(n, d = 1) {
 export function toCups(tsp) {
   const g = gcd(tsp, US_VOLUME.cup) || 1;
   return { n: tsp / g, d: US_VOLUME.cup / g };
+}
+
+// ── Conversions ─────────────────────────────────────────────────────────────
+// Units only convert inside one family (volume, weight or length of one system).
+const FAMILIES = [
+  Object.keys(US_VOLUME), Object.keys(US_WEIGHT), Object.keys(US_LENGTH), ["mL", "L"], ["g", "kg"], ["mm", "cm", "m"],
+];
+export const unitFamily = (u) => FAMILIES.findIndex((f) => f.includes(u));
+const unitFactor = (u) => ({ ...US_VOLUME, ...US_WEIGHT, ...US_LENGTH, ...METRIC })[u];
+// Exact conversion inside one system: convertWithin(3, "tbsp", "tsp") = 9. Plain "=" territory.
+export function convertWithin(q, from, to) {
+  if (unitFamily(from) < 0 || unitFamily(from) !== unitFamily(to)) throw new Error(`cannot convert ${from} to ${to}`);
+  return (q * unitFactor(from)) / unitFactor(to);
+}
+// The app's kitchen values, one unit in the metric base (mL, g or cm). Always "about".
+const K_BASE = { tsp: ["mL", KITCHEN.tsp_ml], tbsp: ["mL", KITCHEN.tbsp_ml], floz: ["mL", KITCHEN.floz_ml], cup: ["mL", KITCHEN.cup_ml], oz: ["g", KITCHEN.oz_g], lb: ["g", KITCHEN.lb_g], in: ["cm", KITCHEN.in_cm] };
+const M_BASE = { mL: 1, L: 1000, g: 1, kg: 1000, cm: 1, m: 100, mm: 0.1 };
+const M_KIND = { mL: "mL", L: "mL", g: "g", kg: "g", cm: "cm", m: "cm", mm: "cm" };
+// Between US and metric with the kitchen table: kitchen(3, "tbsp", "mL") = 45, kitchen(1, "kg", "lb") = 2.2.
+export function kitchen(q, from, to) {
+  if (from === "kg" && to === "lb") return q * KITCHEN.kg_lb;
+  if (from === "lb" && to === "kg") return q / KITCHEN.kg_lb;
+  const a = K_BASE[from], b = K_BASE[to];
+  if (a && M_BASE[to] !== undefined && a[0] === M_KIND[to]) return (q * a[1]) / M_BASE[to];
+  if (b && M_BASE[from] !== undefined && b[0] === M_KIND[from]) return (q * M_BASE[from]) / b[1];
+  throw new Error(`no kitchen value for ${from} to ${to}`);
 }

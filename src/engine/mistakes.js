@@ -29,12 +29,15 @@ export const MISTAKES = {
   scaledOneSide: { label: "Scaled only one side", kid: "Both sides got longer! The area grows across AND down, so multiply twice." },
   addedNotScaled: { label: "Added instead of multiplying (same shape)", kid: "Same shape means times as big, not plus. If one side is 3 times as long, the other side is 3 times as long too." },
   readBackwards: { label: "Read the boards in the wrong order", kid: "The ones board is on the right. Read from the biggest board on the left to the ones board on the right." },
+  convertWrongWay: { label: "Divided instead of multiplied (or the reverse)", kid: "Big unit to small unit makes MORE of them, so multiply. Small unit to big unit, divide." },
+  wrongFactor: { label: "Used the wrong conversion number", kid: "Check the table: tablespoon to teaspoon is 3, cup to tablespoon is 16, pound to ounce is 16." },
+  volumeIsWeight: { label: "Treated cups as grams", kid: "A cup is space, a gram is weight. A cup of flour weighs less than a cup of sugar." },
   skipped: { label: "Skipped", kid: "" },
   neededHelp: { label: "Got it right, but needed help", kid: "" },
   other: { label: "Different answer", kid: "" },
 };
 // Mistake types worth a targeted lesson when they repeat (small slips aren't).
-export const PATTERN_TYPES = new Set(["forgotCarry", "noRegroup", "roundWrongWay", "notRounded", "wrongPlace", "areaPerimeter", "halfPerimeter", "wrongOperation", "digitNotValue", "forgotAdjust", "adjustWrongWay", "placeValue", "digitOrder", "trustedDetective", "partialProducts", "doubledNotHalved", "addedTwo", "addedWrongGroup", "scaledBothSides", "scaledOneSide", "addedNotScaled"]);
+export const PATTERN_TYPES = new Set(["forgotCarry", "noRegroup", "roundWrongWay", "notRounded", "wrongPlace", "areaPerimeter", "halfPerimeter", "wrongOperation", "digitNotValue", "forgotAdjust", "adjustWrongWay", "placeValue", "digitOrder", "trustedDetective", "partialProducts", "doubledNotHalved", "addedTwo", "addedWrongGroup", "scaledBothSides", "scaledOneSide", "addedNotScaled", "convertWrongWay", "wrongFactor"]);
 
 const digits = (s) => normalize(s).replace(/[^\dr]/g, "");
 

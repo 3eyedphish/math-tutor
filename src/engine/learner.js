@@ -10,7 +10,7 @@ import { studyRanges, clampLevel } from "./units.js";
 const START_LEVEL = { doubling: 1, factlinks: 1, shapes: 1, families: 1, mental: 2, facts: 3, division: 1, rounding: 2, estimate: 1, add: 3, subtract: 3, missing: 1, placevalue: 2, tables: 1, words: 1, area: 1, properties: 1, compare: 1, multiply: 1 };
 // The class starts the year on Topic 1; skills from later topics stay off until a grown-up moves this on.
 export const DEFAULT_COVERED = 2;
-export const topicOn = (s, through) => !s.gym && !s.lab && (!s.topic || s.topic <= through);
+export const topicOn = (s, through) => !s.gym && !s.lab && !s.bake && (!s.topic || s.topic <= through);
 
 export function freshState() {
   return {
@@ -30,15 +30,19 @@ export function freshState() {
     pendingLesson: {}, // skill -> lesson waiting to be judged by the next 3 answers
     lessonLog: [],
     gym: freshGym(), // Math Gym: fact fluency (speed + accuracy) and settings
+    bake: freshBake(), // Baker track: settings, chapter progress, recipe cards and Notebook pages
   };
 }
 // Math Gym: per-fact fluency ("7x12" -> { n, ok, streak, best, last }), the speed goal and the
 // tables that get extra reps (12s by default: her known weak spot).
 export const freshGym = () => ({ facts: {}, fastMs: 4000, focusTables: [12], sessions: 0, log: [] });
+// Baker track: which unit system pictures lead with, where baker problems appear (off | bakery | always),
+// chapter progress, earned recipe cards and Notebook pages, and the name Stella gave the starter jar.
+export const freshBake = () => ({ system: "both", inAdventures: "bakery", inWorkout: false, chapters: {}, notebook: [], recipes: [], unlockAll: false, buddyName: "Levi" });
 // Older saved states get the newer fields.
 export function upgradeState(st) {
   const f = freshState();
-  for (const key of ["mistakes", "lessonBandit", "pendingLesson", "lessonLog", "study", "gym"]) if (st[key] === undefined) st[key] = f[key];
+  for (const key of ["mistakes", "lessonBandit", "pendingLesson", "lessonLog", "study", "gym", "bake"]) if (st[key] === undefined) st[key] = f[key];
   if (st.coveredThrough === undefined) st.coveredThrough = DEFAULT_COVERED;
   for (const s of SKILLS) if (!st.skills[s.id]) st.skills[s.id] = { ...f.skills[s.id], focus: topicOn(s, st.coveredThrough) ? "normal" : "off" };
   return st;
