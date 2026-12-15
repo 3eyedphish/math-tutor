@@ -1,6 +1,11 @@
 // Baker track data: conversion tables, recipes and the Notebook must be self-consistent and honest.
 import assert from "node:assert/strict";
-import { EXACT, KITCHEN, US_VOLUME, OVEN, GRAMS_PER_CUP, PER_UNIT, cToF, fToC, usVolume, fracText, fracGlyph, toCups } from "../src/bake/units.js";
+import { EXACT, KITCHEN, US_VOLUME, OVEN, GRAMS_PER_CUP, PER_UNIT, cToF, fToC, usVolume, fracText, fracGlyph, toCups, convertWithin, kitchen } from "../src/bake/units.js";
+import { BAKE_SKILLS } from "../src/engine/bakeskills.js";
+import { makeItem, SKILL } from "../src/engine/skills.js";
+import { WORLDS } from "../src/engine/themes.js";
+import { isCorrect } from "../src/engine/check.js";
+import { classifyError } from "../src/engine/mistakes.js";
 import { RECIPES } from "../src/bake/recipes.js";
 import { NOTEBOOK } from "../src/bake/notebook.js";
 
@@ -86,6 +91,70 @@ for (const n of NOTEBOOK) {
   assert.ok(n.text.length <= 400, `${n.id} text is ${n.text.length} chars`);
   assert.ok(/grown-up/.test(n.tryIt), `${n.id} tryIt mentions a grown-up`);
   assert.ok(n.title && n.emoji);
+}
+
+// ── Skills (generators) ─────────────────────────────────────────────────────
+const US_WORDS = /\b(tsp|tbsp|cups?|oz|lb|pounds?|ounces?|inch(es)?|in|°F|teaspoons?|tablespoons?|pints?|quarts?|gallons?|fl)\b/;
+const METRIC_WORDS = /(\bmL\b|\bL\b|\bg\b|\bkg\b|\bcm\b|\bmm\b|°C|liters?|grams?|meters?)/;
+const goodResponse = (it) => it.answer;
+
+// Re-derive an answer from the structured `calc` on the item, using units.js.
+function derive(it) {
+  const c = it.calc;
+  if (!c) return null;
+  if (c.temp === "cToF") return cToF(c.from);
+  if (c.temp === "fToC") return fToC(c.from);
+  if (c.dial) return OVEN.map(([f]) => f).sort((a, b) => Math.abs(a - cToF(c.dial.c)) - Math.abs(b - cToF(c.dial.c)))[0];
+  if (c.weigh) return c.weigh[0].q * c.weigh[0].g > c.weigh[1].q * c.weigh[1].g ? 0 : 1;
+  if (c.terms) {
+    let v = 0;
+    for (const t of c.terms) {
+      if (c.ingredient) v += t.q * GRAMS_PER_CUP[c.ingredient];
+      else v += c.k ? kitchen(t.q, t.u, c.to) : convertWithin(t.q, t.u, c.to);
+    }
+    return v / (c.per || 1);
+  }
+  return null;
+}
+function given(it) {
+  const a = it.answer, out = it.calc?.out;
+  if (it.calc?.weigh) { const m = it.text.match(/more: (.*) or (.*)\?$/); return a === m[1] ? 0 : a === m[2] ? 1 : -1; }
+  if (it.calc?.dial) return parseInt(a, 10);
+  if (it.answerType === "choice") return a;
+  if (it.answerType === "blanks") {
+    if (out?.frac) return Number(a[0]) / out.frac;
+    if (out?.mixed) return Number(a[0]) + Number(a[1]) / out.mixed;
+    if (out?.units) return Number(a[0]) * convertWithin(1, out.units[0], out.units[1]) + Number(a[1]);
+    return Number(a[a.length - 1]);
+  }
+  if (out?.recip) return 1 / Number(a);
+  return Number(a);
+}
+const SAMPLES = 2000;
+for (const sk of BAKE_SKILLS) {
+  assert.ok(sk.bake && !sk.topic, `${sk.id}: bake skill with no topic`);
+  assert.ok(SKILL[sk.id], `${sk.id} is registered`);
+  for (let lv = 1; lv <= sk.maxLevel; lv++) for (let i = 0; i < SAMPLES; i++) {
+    const w = WORLDS[i % WORLDS.length];
+    const it = makeItem(sk.id, lv, w, {});
+    const key = `${sk.id} L${lv}: ${it.text}`;
+    // 5. No junk, answers check, wrong never equals the answer, mixed numbers are reduced.
+    assert.ok(!/undefined|NaN/.test(it.text + (it.steps || []).join() + JSON.stringify(it.answer) + (it.hint || "")), `junk in ${key}`);
+    assert.ok(it.steps?.length && it.hint, `${key}: steps and hint`);
+    assert.ok(isCorrect(it, goodResponse(it)), `${key}: own answer checks`);
+    if (it.story) { const st = it.story(w); assert.ok(st && !/undefined|NaN/.test(st), `story ${key}`); }
+    for (const x of it.wrong || []) assert.notEqual(String(x), String(it.answer), `wrong==answer ${key}`);
+    if (it.calc?.out?.mixed) assert.ok(Number(it.answer[1]) < it.calc.out.mixed, `mixed not reduced ${key}`);
+    if (it.answerType === "number") assert.ok(/^\d+$/.test(it.answer) || (it.allowDot && /^\d*\.\d+$/.test(it.answer)), `answer shape ${key}`);
+    // 6. Re-derive the answer from units.js.
+    const want = derive(it);
+    if (want !== null) assert.ok(Math.abs(want - given(it)) < 1e-9, `${key}: answer ${JSON.stringify(it.answer)} but units.js says ${want}`);
+    // 4. The "about" rule: between systems, say "about" or "≈", except exact formulas.
+    const crosses = US_WORDS.test(it.text) && METRIC_WORDS.test(it.text);
+    if ((sk.id === "convert" || crosses) && !it.exact) assert.ok(/about|≈/.test(it.text), `missing "about": ${key}`);
+    // Misconception answers are classified.
+    for (const [wr, type] of Object.entries(it.misconceptions || {})) if (String(wr) !== String(it.answer)) assert.equal(classifyError(it, wr), type, `${key}: ${wr}`);
+  }
 }
 
 console.log("bake data ok");

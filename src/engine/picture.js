@@ -44,6 +44,10 @@ export function describePicture(v) {
   if (v.kind === "pies") return `${v.count} ${v.food || "pizza"}s, each cut into ${v.slices} equal slices. In every one, each slice is a different colour: one colour per person sharing.`;
   if (v.kind === "tray") return `A tray of ${v.food === "cake" ? "cake pieces" : "brownies"}: ${v.rows} rows by ${v.cols} columns${v.shadeCols ? `, with the first ${v.shadeCols} columns shaded` : v.shadeCells != null ? `, with ${v.shadeCells} pieces shaded` : ""}.`;
   if (v.kind === "house") return `A fact family house: ${v.left} and ${v.right} on the two sides of the roof, ${v.top} at the top (a ? means that number is missing). The roof numbers multiply to make the top.`;
+  if (v.kind === "cup") return `A glass measuring cup with cup marks (¼, ½, ¾, 1) on the left and milliliters on the right, filled to ${v.fill} teaspoons, which is ${v.fill / 48} cup (about ${Math.round(v.fill * 5)} mL).`;
+  if (v.kind === "spoons") return `${v.tbsp} tablespoons in a row. Under each one are 3 little circles: the 3 teaspoons that fill one tablespoon.`;
+  if (v.kind === "kscale") return `A kitchen scale with a digital readout of ${v.g >= 1000 ? `${v.g / 1000} kg` : `${v.g} g`}.`;
+  if (v.kind === "ovenDial") return `An oven dial with °F around the outside and °C inside. The pointer is at about ${Math.round(v.f)} °F${v.c ? ` (${v.c} °C)` : ""}.`;
   if (v.kind === "ratio") return `A repeating tile pattern: every group has ${v.a} blue tiles and ${v.b} gold tiles.`;
   if (v.kind === "rect") return `A rectangle ${v.w} ${v.unit || ""} long and ${v.h} ${v.unit || ""} wide${v.grid ? ", drawn on a grid of unit squares" : ""}.`;
   return `A ${v.kind} picture: ${JSON.stringify(v).slice(0, 400)}`;

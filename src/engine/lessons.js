@@ -41,6 +41,8 @@ export const LESSON_TEXT = {
   factlinks: { idea: "Every times fact is linked to others. 12 × 7 is 10 × 7 plus 2 × 7. 9 × 7 is one 7 less than 10 × 7. If you know one fact, you can find its neighbours.", trick: "Split the 12! 12 × 6 = 10 × 6 + 2 × 6 = 60 + 12 = 72." },
   shapes: { idea: "A rectangle of squares is a times fact you can see: 12 by 4 is 12 × 4 squares. Stretch one side 2 times as long and the area doubles. Stretch both sides and it grows 2 × 2 = 4 times.", trick: "Same shape means MULTIPLY both sides by the same number, never add." },
   families: { idea: "A fact family is three numbers that live in one house. The two on the roof multiply to make the one on top: 6 × 9 = 54. Division runs the house backwards: 54 ÷ 6 = 9 and 54 ÷ 9 = 6. To find a missing factor, write the division as a fraction and make the top and bottom smaller by the same amount.", trick: "6 × ? = 54 → 54/6 → halve both → 27/3 → 9. Like cutting every slice in half: everyone still gets the same amount." },
+  measure: { idea: "Big units hold lots of small units. 1 tablespoon = 3 teaspoons, 1 cup = 16 tablespoons, 1 pound = 16 ounces. Going from a big unit to a small unit, multiply. Small to big, divide.", trick: "3 little spoons fill 1 big spoon. 16 big spoons fill a cup." },
+  convert: { idea: "Metric and US are two languages for the same amount. A kitchen table translates them. Most of the numbers are 'about', because bakers round.", trick: "5, 15, 240: teaspoon, tablespoon and cup in mL." },
   properties: { idea: "You can change the ORDER or GROUPING of numbers you add or multiply and get the same answer. You can also break a number apart to make it easier.", trick: "3 × 7 is the same as 7 × 3. And 6 × 12 = 6 × 10 + 6 × 2." },
 };
 
