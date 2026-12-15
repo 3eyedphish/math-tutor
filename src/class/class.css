@@ -292,10 +292,20 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cb-frac .cb-blank { min-height: 1.15em; font-size: 0.75em; margin: 0.1em 0; }
 .cb-pic-short .cv { max-height: 46vh; width: auto; max-width: 100%; }
 .cv-food { max-width: 100%; height: auto; }
-.cb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; width: 100%; }
-@media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } }
-.cb-lesson-body.cb-two { align-items: start; }
-.cb-lesson-body.cb-two > :first-child, .cb-two > .cb-pic:first-child { position: sticky; top: 0.5rem; }
+/* Two panes: picture | words. Each pane has its own column, so nothing can sit on top of the text.
+   Wide screens: the picture stays in view (sticky) inside its own column while the words scroll.
+   Narrow screens (≤ 1000px, iPad portrait, split view): one column, picture first, nothing sticky. */
+.cb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; width: 100%; }
+.cb-lesson-body.cb-two { align-items: start; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.cb-two > * { min-width: 0; }
+@media (min-width: 1001px) {
+  .cb-two > :first-child { position: sticky; top: 0.5rem; max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); overflow: auto; }
+}
+@media (max-width: 1000px) {
+  .cb-two, .cb-lesson-body.cb-two { grid-template-columns: minmax(0, 1fr); }
+  .cb-two > * { position: static !important; }
+  .cb-two .cv, .cb-pic .cv, .cv-sun, .cv-fib { max-height: 52vh; }
+}
 .cb-frac-big { font-size: 1.25em; }
 .cb-eq-big .cb-frac-big { font-size: 1em; }
 .cb-pic .cb-food-row .cv, .cb-food-row .cv { width: auto; max-width: 100%; }
