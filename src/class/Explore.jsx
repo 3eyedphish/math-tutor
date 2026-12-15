@@ -16,7 +16,7 @@ export default function Explore() {
   const turned = () => { setSpin(false); setRows(cols); setCols(rows); setSplit(0); };
   const setR = (v) => { setRows(v); };
   const setC = (v) => { setCols(v); if (split >= v) setSplit(0); };
-  const unit = Math.max(22, Math.min(54, Math.floor(560 / Math.max(rows, cols))));
+  const unit = Math.max(16, Math.min(54, Math.floor(560 / Math.max(rows, cols))));
   return (
     <div className="cb-explore">
       <div className="cb-explore-pic">
@@ -26,8 +26,8 @@ export default function Explore() {
         <p className="cb-fine">Tap between two columns to split the array.</p>
       </div>
       <div className="cb-explore-side">
-        <Stepper value={rows} set={setR} min={1} max={12} label="Rows" />
-        <Stepper value={cols} set={setC} min={1} max={12} label="Columns" />
+        <Stepper value={rows} set={setR} min={1} max={20} label="Rows" />
+        <Stepper value={cols} set={setC} min={1} max={20} label="Columns" />
         <div className="cb-eq cb-eq-big">{rows} × {cols} = <b>{p}</b></div>
         {split > 0 && (
           <div className="cb-split-eq">

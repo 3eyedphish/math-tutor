@@ -1,4 +1,4 @@
-// Times Grid: the whole 0–12 table as one picture. Tap a cell to see its rectangle and
+// Times Grid: the whole 0–12 (or 0–20) table as one picture. Tap a cell to see its rectangle and
 // its mirror twin; fold along the squares diagonal; cross off tables you know and
 // watch how few facts are left.
 import { useState } from "react";
@@ -12,16 +12,18 @@ export default function Grid() {
   const [shown, setShown] = useState({});
   const [fold, setFold] = useState(false);
   const [known, setKnown] = useState([]);
+  const [big, setBig] = useState(false);
+  const T = big ? ALL_TABLES : ALL_TABLES.slice(0, 13);
   const tap = (r, c) => { setSel(sel && sel[0] === r && sel[1] === c ? null : [r, c]); if (hide) setShown((s) => ({ ...s, [`${r}x${c}`]: true })); };
-  const total = ALL_TABLES.length * ALL_TABLES.length;
+  const total = T.length * T.length;
   return (
     <div className="cb-gridwrap">
-      <div className="cb-grid" role="grid" aria-label="Times table grid 0 to 12">
+      <div className={`cb-grid ${big ? "cb-grid-20" : ""}`} role="grid" aria-label={`Times table grid 0 to ${T.length - 1}`}>
         <div className="cb-gc cb-gh cb-corner">×</div>
-        {ALL_TABLES.map((c) => <div key={`h${c}`} className={`cb-gc cb-gh ${sel && sel[1] === c ? "hl" : ""}`}>{c}</div>)}
-        {ALL_TABLES.map((r) => [
+        {T.map((c) => <div key={`h${c}`} className={`cb-gc cb-gh ${sel && sel[1] === c ? "hl" : ""}`}>{c}</div>)}
+        {T.map((r) => [
           <div key={`r${r}`} className={`cb-gc cb-gh ${sel && sel[0] === r ? "hl" : ""}`}>{r}</div>,
-          ...ALL_TABLES.map((c) => {
+          ...T.map((c) => {
             const p = r * c;
             const inRect = sel && r >= 1 && c >= 1 && r <= sel[0] && c <= sel[1];
             const isSel = sel && sel[0] === r && sel[1] === c;
@@ -42,11 +44,12 @@ export default function Grid() {
           <button className={`cb-chip ${hide ? "on" : ""}`} onClick={() => { setHide(!hide); setShown({}); }}>{hide ? "🙈 Hidden (tap to show)" : "🙈 Hide answers"}</button>
           <button className={`cb-chip ${fold ? "on" : ""}`} onClick={() => setFold(!fold)}>📐 Fold on the diagonal</button>
           <button className="cb-chip" onClick={() => setSel(null)}>Clear</button>
+          <button className={`cb-chip ${big ? "on" : ""}`} onClick={() => { setBig(!big); setSel(null); setShown({}); }}>{big ? "Back to 0–12" : "Grow to 0–20"}</button>
         </div>
-        {fold && <div className="cb-note">The grid is the same on both sides of the purple squares. {total} answers, but only {uniqueFacts()} different facts.</div>}
+        {fold && <div className="cb-note">The grid is the same on both sides of the purple squares. {total} answers, but only {uniqueFacts(T)} different facts.</div>}
         <div className="cb-label">Tables we already know</div>
         <div className="cb-chips">{KNOWABLE.map((t) => <button key={t} className={`cb-chip cb-chip-num ${known.includes(t) ? "on" : ""}`} onClick={() => setKnown(known.includes(t) ? known.filter((x) => x !== t) : [...known, t])}>×{t}</button>)}</div>
-        <div className="cb-left"><b>{factsLeft(known)}</b> facts left to learn{known.length ? "" : " (with turn-arounds counted once)"}</div>
+        <div className="cb-left"><b>{factsLeft(known, T)}</b> facts left to learn{known.length ? "" : " (with turn-arounds counted once)"}</div>
         <div className="cb-ask">💬 <b>Ask the class:</b> {known.length ? "Which facts are left? Which trick would you use for each?" : "Why is the grid the same on both sides of the diagonal?"}</div>
       </aside>
     </div>

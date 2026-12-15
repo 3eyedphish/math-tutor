@@ -9,6 +9,8 @@ import Clock from "./Clock.jsx";
 import Tricks from "./Tricks.jsx";
 import Explore from "./Explore.jsx";
 import Grid from "./Grid.jsx";
+import Share from "./Share.jsx";
+import Nature from "./Nature.jsx";
 
 const KEY = "classboard.settings";
 const load = () => { try { return cleanSettings(JSON.parse(localStorage.getItem(KEY) || "null")); } catch { return cleanSettings(); } };
@@ -20,6 +22,8 @@ export const ACTIVITIES = [
   { id: "tricks", emoji: "🪄", title: "Number Tricks", blurb: "9s fingers, 11s, squares, star circles…" },
   { id: "explore", emoji: "🔷", title: "See It", blurb: "Arrays you can turn, split and square." },
   { id: "grid", emoji: "🔢", title: "Times Grid", blurb: "Symmetry, squares, and how few facts there really are." },
+  { id: "share", emoji: "🍕", title: "Share & Fractions", blurb: "Fact families, sharing pizza, cake and pie, fractions and decimals." },
+  { id: "nature", emoji: "🌻", title: "Nature's Numbers", blurb: "Fibonacci, the golden ratio, and sunflower spirals." },
 ];
 
 export default function Class() {
@@ -27,7 +31,9 @@ export default function Class() {
   const [settings, setSettingsRaw] = useState(load);
   const [showSettings, setShowSettings] = useState(false);
   const setSettings = (s) => { const c = cleanSettings(s); setSettingsRaw(c); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* private mode */ } };
-  const go = (id) => { setScreen(id); history.replaceState(null, "", id === "home" ? location.pathname : `#${id}`); };
+  // Keep the activity in the address bar so a refresh stays put. Previews that show the file inside a
+  // sandboxed frame (about:srcdoc, blob:) refuse to change the URL, so that part is best-effort.
+  const go = (id) => { setScreen(id); try { history.replaceState(null, "", id === "home" ? location.pathname + location.search : `#${id}`); } catch { /* sandboxed preview */ } };
   useEffect(() => { const h = () => { const id = location.hash.slice(1); setScreen(ACTIVITIES.some((a) => a.id === id) ? id : "home"); }; window.addEventListener("hashchange", h); return () => window.removeEventListener("hashchange", h); }, []);
 
   const bar = (title) => (
@@ -53,6 +59,8 @@ export default function Class() {
             {screen === "tricks" && <Tricks />}
             {screen === "explore" && <Explore />}
             {screen === "grid" && <Grid />}
+            {screen === "share" && <Share />}
+            {screen === "nature" && <Nature />}
           </main>
         </>
       )}
@@ -65,7 +73,7 @@ function Home({ go, settings, openSettings }) {
   return (
     <div className="cb-home">
       <div className="cb-home-top">
-        <h1 className="cb-title">✖️ Times Table Board</h1>
+        <h1 className="cb-title">✖️➗ Math Class Board</h1>
         <div className="row"><button className="cb-btn" onClick={openSettings}>⚙️ Facts: {describe(settings)}</button><FullscreenButton /></div>
       </div>
       <div className="cb-tiles">
@@ -85,9 +93,9 @@ function Home({ go, settings, openSettings }) {
 export function describe(s) {
   if (s.squares) return "square numbers";
   const t = s.tables;
-  const list = t.length === 13 ? "all tables 0–12" : `${t.join(", ")} times`;
+  const list = t.length === 21 ? "all tables 0–20" : t.length === 13 && t[12] === 12 ? "all tables 0–12" : `${t.join(", ")} times`;
   const mode = { mult: "", missing: " · missing factor", div: " · division", mix: " · mixed" }[s.mode];
-  return list + mode;
+  return `${list} (to ×${s.upTo})${mode}`;
 }
 
 function FullscreenButton() {
@@ -111,12 +119,14 @@ function Settings({ settings, onChange, onClose }) {
           {ALL_TABLES.map((t) => <button key={t} className={`cb-chip cb-chip-num ${!s.squares && s.tables.includes(t) ? "on" : ""}`} onClick={() => toggle(t)}>×{t}</button>)}
         </div>
         <div className="cb-chips">
-          {PRESETS.map((p) => <button key={p.id} className="cb-chip cb-chip-soft" onClick={() => onChange({ ...s, tables: p.tables.length ? p.tables : s.tables, squares: !!p.squares })}>{p.label}</button>)}
+          {PRESETS.map((p) => <button key={p.id} className="cb-chip cb-chip-soft" onClick={() => onChange({ ...s, tables: p.tables.length ? p.tables : s.tables, squares: !!p.squares, upTo: p.upTo || s.upTo })}>{p.label}</button>)}
         </div>
+        <div className="cb-label">Each table goes up to</div>
+        <div className="cb-chips">{opt("upTo", 10, "× 10")}{opt("upTo", 12, "× 12")}{opt("upTo", 20, "× 20")}</div>
         <div className="cb-label">Question type</div>
         <div className="cb-chips">{opt("mode", "mult", "7 × 8 = ?")}{opt("mode", "missing", "7 × ? = 56")}{opt("mode", "div", "56 ÷ 7 = ?")}{opt("mode", "mix", "Mix them")}</div>
         <div className="cb-label">Order (Flash Facts)</div>
-        <div className="cb-chips">{opt("order", "mixed", "Mixed up")}{opt("order", "ordered", "In order, ×0 to ×12")}</div>
+        <div className="cb-chips">{opt("order", "mixed", "Mixed up")}{opt("order", "ordered", `In order, ×0 to ×${s.upTo}`)}</div>
         <div className="cb-label">Think time before the answer shows</div>
         <div className="cb-chips">{opt("pace", 3, "3 s")}{opt("pace", 5, "5 s")}{opt("pace", 8, "8 s")}{opt("pace", 12, "12 s")}{opt("pace", 0, "Teacher taps")}</div>
         <div className="cb-label">Cards per round</div>

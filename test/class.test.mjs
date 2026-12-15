@@ -1,12 +1,12 @@
 // Classroom board: decks cover the chosen facts, answers are right, tricks add up.
 import assert from "node:assert/strict";
-import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES } from "../src/class/engine.js";
+import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES, multipliers, factFamily, missingFactorSteps, share, decimalOf, fractionOf, simplify, storyProblem, STORY_KINDS, fibonacci, goldenSteps, PHI, GOLDEN_ANGLE, DECIMAL_FRACTIONS, fibSquares, seeds } from "../src/class/engine.js";
 
 const rng = makeRng(42);
 // 1. Every card's answer matches its question.
 for (const mode of ["mult", "missing", "div", "mix"]) for (const order of ["mixed", "ordered"]) for (let k = 0; k < 30; k++) {
-  const deck = buildDeck({ tables: ALL_TABLES, mode, order, count: 0 }, rng);
-  assert.equal(deck.length, 169, "every fact once");
+  const deck = buildDeck({ tables: ALL_TABLES, mode, order, count: 0, upTo: 20 }, rng);
+  assert.equal(deck.length, 441, "every fact once, 0–20 × 0–20");
   for (const c of deck) {
     if (c.kind === "mult") assert.equal(c.answer, c.a * c.b);
     else { assert.notEqual(c.a, 0, "no dividing by zero"); assert.equal(c.answer * c.a, c.p); }
@@ -16,7 +16,10 @@ for (const mode of ["mult", "missing", "div", "mix"]) for (const order of ["mixe
 }
 // 2. Ordered rounds go ×0 … ×12 in order; mixed rounds have no fact twice in a row.
 const ord = buildDeck({ tables: [7], order: "ordered", count: 0 }, rng);
-assert.deepEqual(ord.map((c) => c.b), ALL_TABLES); assert.ok(ord.every((c) => c.a === 7));
+assert.deepEqual(ord.map((c) => c.b), multipliers(12));
+assert.equal(buildDeck({ tables: [7], order: "ordered", count: 0, upTo: 10 }).length, 11);
+assert.deepEqual(buildDeck({ tables: [17], order: "ordered", count: 0, upTo: 20 }).map((c) => c.p), multipliers(20).map((m) => 17 * m));
+assert.equal(cleanSettings({ upTo: 15 }).upTo, 12); assert.equal(cleanSettings({ tables: [19, 21] }).tables.join(), "19"); assert.ok(ord.every((c) => c.a === 7));
 for (let k = 0; k < 200; k++) {
   const d = buildDeck({ tables: [6, 7], order: "mixed", count: 20 }, rng);
   assert.equal(d.length, 20);
@@ -64,9 +67,58 @@ assert.deepEqual(lastDigitPath(2), [0, 2, 4, 6, 8, 0, 2, 4, 6, 8, 0]);
 assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(circleCorners), [10, 5, 10, 5, 2, 5, 10, 5, 10]);
 for (let n = 1; n <= 9; n++) assert.deepEqual(lastDigitPath(n).map((d) => (10 - d) % 10), lastDigitPath(10 - n), "n and 10 − n mirror");
 for (let n = 1; n <= 10; n++) { const f = nineFingers(n); assert.equal(f.tens * 10 + f.ones, 9 * n); }
-assert.equal(uniqueFacts(), 91);
-assert.equal(factsLeft([0, 1, 2, 5, 10, 11]), 28);
+const T12 = ALL_TABLES.slice(0, 13);
+assert.equal(uniqueFacts(T12), 91); assert.equal(uniqueFacts(), 231);
+assert.equal(factsLeft([0, 1, 2, 5, 10, 11], T12), 28);
 for (let n = 1; n <= 12; n++) assert.equal(oddLayers(n).reduce((a, b) => a + b, 0), n * n);
 for (let n = 10; n <= 99; n++) { const e = elevenTwoDigit(n); assert.equal(e.t * 100 + e.mid * 10 + e.o, 11 * n); }
 assert.equal(makeCard(0, 5, "div").kind, "mult");
+assert.equal(trick(17, 6).name, "Teens"); assert.equal(trick(20, 7).name, "Twenties"); assert.equal(trick(13, 15).name, "Near square");
+// 8. Fact families, sharing, fractions, decimals.
+assert.deepEqual(factFamily(6, 9), [[6, "×", 9, 54], [9, "×", 6, 54], [54, "÷", 6, 9], [54, "÷", 9, 6]]);
+assert.equal(factFamily(7, 7).length, 2);
+const mf = missingFactorSteps(6, 54);
+assert.equal(mf.answer, 9); assert.deepEqual(mf.steps[1], { top: 27, bot: 3, by: 2 }, "the teacher's 54/6 = 27/3");
+for (let a = 1; a <= 20; a++) for (let b = 0; b <= 20; b++) for (const s of missingFactorSteps(a, a * b).steps) assert.equal(s.top / s.bot, b);
+assert.deepEqual(simplify(6, 8), [3, 4]);
+for (let i = 1; i <= 24; i++) for (let p = 1; p <= 8; p++) {
+  const s = share(i, p);
+  assert.equal(s.whole * p + s.rem, i);
+  if (s.frac) assert.equal(s.frac[0] / s.frac[1], s.rem / p);
+  if (s.decimal) assert.equal(Number(s.decimal), i / p);
+}
+assert.equal(share(3, 4).decimal, "0.75"); assert.equal(share(1, 3).decimal, null);
+assert.equal(decimalOf(1, 8), "0.125"); assert.equal(decimalOf(2, 6), null); assert.equal(decimalOf(3, 15), "0.2");
+for (const [n, d] of DECIMAL_FRACTIONS) assert.ok(decimalOf(n, d), `${n}/${d}`);
+assert.deepEqual(fractionOf(3, 4, 12), { one: 3, result: 9, ok: true });
+// Story problems: the answer follows from the numbers, and the steps' arithmetic is right.
+const srng = makeRng(9);
+for (const kind of STORY_KINDS) for (let k = 0; k < 300; k++) {
+  const sp = storyProblem(kind, srng);
+  assert.ok(sp.text && sp.answer && sp.steps.length && sp.pic, kind);
+  assert.ok(!/undefined|NaN/.test(sp.text + sp.answer + sp.steps.join()), sp.text);
+  for (const st of sp.steps) {
+    for (const m of st.matchAll(/(\d+) ([×÷+]) (\d+) = (\d+)(?![\/\d])/g)) {
+      const [x, op, y, z] = [+m[1], m[2], +m[3], +m[4]];
+      assert.equal(op === "×" ? x * y : op === "÷" ? x / y : x + y, z, st);
+    }
+  }
+  const nums = sp.text.match(/\d+(\/\d+)?/g);
+  if (kind === "share") { const [pz, per, ppl] = nums.map(Number); assert.equal(+sp.answer, (pz * per) / ppl); }
+  if (kind === "groups") { const [per, n] = nums.map(Number); assert.equal(+sp.answer, per * n); }
+  if (kind === "fraction") { const whole = +nums[0], [n, d] = nums[3].split("/").map(Number); assert.equal(+sp.answer, (whole / d) * n); }
+  if (kind === "leftover") { const [ppl, items] = nums.map(Number); const [w, f] = sp.answer.includes(" ") ? sp.answer.split(" ") : sp.answer.includes("/") ? ["0", sp.answer] : [sp.answer, "0/1"]; const [fn, fd] = f.split("/").map(Number); assert.ok(Math.abs(+w + fn / fd - items / ppl) < 1e-9, sp.text + " " + sp.answer); }
+  if (kind === "decimal") { const [n, d] = nums[0].split("/").map(Number); assert.equal(+sp.answer, n / d); }
+}
+// 9. Nature's numbers.
+assert.deepEqual(fibonacci(10), [1, 1, 2, 3, 5, 8, 13, 21, 34, 55]);
+const gs = goldenSteps(14);
+assert.ok(Math.abs(gs[gs.length - 1].ratio - PHI) < 1e-4, "ratios close in on 1.618");
+assert.ok(Math.abs(GOLDEN_ANGLE - 137.5) < 0.01);
+const fs12 = fibSquares(12);
+assert.equal(fs12.arcs.length, 12, "every square gets an arc");
+for (let i = 1; i < 12; i++) assert.deepEqual(fs12.arcs[i].from, fs12.arcs[i - 1].to, "the spiral is one unbroken line");
+for (const [i, a] of fs12.arcs.entries()) { const s = fs12.squares[i].s; assert.equal(Math.hypot(a.from[0] - a.c[0], a.from[1] - a.c[1]), s); assert.equal(Math.hypot(a.to[0] - a.c[0], a.to[1] - a.c[1]), s); }
+assert.deepEqual([fs12.box.w, fs12.box.h].sort((a, b) => a - b), [144, 233], "a 144 by 233 golden-ish rectangle");
+assert.equal(seeds(50, 137.5).length, 50);
 console.log("class: ok");
