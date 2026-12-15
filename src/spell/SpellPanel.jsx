@@ -1,8 +1,8 @@
 // Grown-ups → Spelling: enter or replace the weekly list, and see how each word is going.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { activeList, ensureSpell, parseList, listToText, saveList, wordRec, BOX_DAYS } from "./engine.js";
 import * as store from "../engine/store.js";
-import { normalizeExtraction, extractionToText, unsureWords, MAX_PAGES } from "./extract.js";
+import { normalizeExtraction, extractionToText, unsureWords, saveBlocked, MAX_PAGES } from "./extract.js";
 
 // Shrink a photo to ~1600px JPEG in the browser (phone photos are huge); PDFs go as they are.
 export async function filePage(file) {
@@ -19,6 +19,8 @@ export async function filePage(file) {
   return { type: "image/jpeg", data: await toB64(blob), name: file.name };
 }
 const toB64 = (blob) => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1]); f.onerror = rej; f.readAsDataURL(blob); });
+// Local, in-memory link to a page so it can be shown beside the words; revoked when the photo is discarded.
+const pageUrl = (p) => URL.createObjectURL(new Blob([Uint8Array.from(atob(p.data), (ch) => ch.charCodeAt(0))], { type: p.type }));
 const ERR = { offline: "Reading a photo needs the internet and the signed-in app.", limit: "That is enough photos for today. Type the list in, or try tomorrow.", big: "A file is too big. Try a photo instead of the PDF.", type: "That file isn't a photo or PDF I can open.", failed: "I couldn't read that. Try a clearer, flatter photo, or type the list." };
 
 // Next Friday (or today, if it is Friday) as yyyy-mm-dd.
@@ -34,6 +36,14 @@ export default function SpellPanel({ state, persist, profileId }) {
   const [busy, setBusy] = useState("");
   const [pages, setPages] = useState(null); // null = closed; [] = open, nothing chosen yet
   const [check, setCheck] = useState([]); // words the reader wasn't sure about
+  // The photo stays only in this browser, only while the uploader checks the words beside it.
+  // It is thrown away on Save or Cancel and is never sent anywhere to be stored.
+  const [sheet, setSheet] = useState(null); // [{ type, url }] | null
+  const [checked, setChecked] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const urls = useRef([]);
+  const discard = () => { urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current = []; setSheet(null); setChecked(false); setZoom(false); };
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
   const addFiles = async (files) => {
     setBusy("");
     try {
@@ -48,14 +58,17 @@ export default function SpellPanel({ state, persist, profileId }) {
     const ex = normalizeExtraction(r.result);
     if (!ex.words.length) return setBusy(ex.notes || "I didn't find any spelling words on that. Try a clearer photo.");
     const un = unsureWords(ex);
-    setCheck(un); setPages(null);
+    setCheck(un);
+    discard();
+    const shown = pages.map((p) => ({ type: p.type, url: pageUrl(p) }));
+    urls.current = shown.map((p) => p.url); setSheet(shown); setPages(null);
     setEdit((e) => ({ id: null, title: ex.title || e?.title || "", testDate: ex.testDate || e?.testDate || nextFriday(), text: extractionToText(ex) }));
-    setBusy(`Found ${ex.words.length} words${ex.notes ? `. ${ex.notes}` : ""}. Nothing is saved yet: check every word against the sheet, then Save.`);
+    setBusy(`Found ${ex.words.length} words${ex.notes ? `. ${ex.notes}` : ""}. Nothing is saved yet: check every word against the photo, tick the box, then Save.`);
   };
   const photoBox = pages && (
     <div className="sp-photo">
       <b>📷 From a photo</b>
-      <p className="fine">Take a picture of the spelling sheet (or choose a photo or PDF). Add every page. The pictures are read once and not kept.</p>
+      <p className="fine">Take a picture of the spelling sheet (or choose a photo or PDF). Add every page. The pictures are read once, shown beside the words while you check them, and thrown away when you save.</p>
       <div className="row">
         <label className="ghost small" style={{ cursor: "pointer" }}>📷 Take or choose photo<input type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
         <button className="ghost small" onClick={() => { setPages(null); setBusy(""); }}>Cancel</button>
@@ -68,8 +81,9 @@ export default function SpellPanel({ state, persist, profileId }) {
   const save = () => {
     const words = parseList(edit.text);
     if (!words.length) return setBusy("Add at least one word.");
+    if (saveBlocked(sheet, checked)) return setBusy("Check every word against the photo and tick the box first.");
     saveList(state, { id: edit.id, title: edit.title.trim(), testDate: edit.testDate, words });
-    persist(state); setEdit(null); setBusy(""); setCheck([]); force((x) => x + 1);
+    persist(state); setEdit(null); setBusy(""); setCheck([]); discard(); force((x) => x + 1);
   };
   // Ask Claude for kid-friendly sentences and tips for any word that lacks them.
   const fill = async () => {
@@ -88,9 +102,16 @@ export default function SpellPanel({ state, persist, profileId }) {
     } catch { setBusy("The AI helper didn't answer. You can type sentences yourself, or save without them."); }
   };
 
-  if (edit) return (
-    <div className="settings sp-edit sp-serif">
-      {photoBox}
+  const sheetView = sheet && (
+    <div className={"sp-sheet" + (zoom ? " zoom" : "")}>
+      <div className="row between"><b>📷 The photo</b><button className="ghost small" onClick={() => setZoom(!zoom)}>{zoom ? "🔍 Smaller" : "🔍 Bigger"}</button></div>
+      {sheet.map((p, i) => p.type === "application/pdf"
+        ? <div key={i}><iframe title={`page ${i + 1}`} src={p.url} /><a className="fine" href={p.url} target="_blank" rel="noreferrer">Open the PDF</a></div>
+        : <img key={i} src={p.url} alt={`spelling sheet page ${i + 1}`} />)}
+    </div>
+  );
+  const form = (
+    <div className="sp-form">
       {check.length > 0 && <div className="sp-check">⚠️ Please double-check the spelling of: {check.map((w) => <b key={w}>{w}</b>).reduce((a, b) => [a, " ", b])}. The photo was hard to read there.</div>}
       <label className="field">List name<input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Unit 5" /></label>
       <label className="field">Test date<input type="date" value={edit.testDate} onChange={(e) => setEdit({ ...edit, testDate: e.target.value })} /></label>
@@ -100,10 +121,17 @@ export default function SpellPanel({ state, persist, profileId }) {
       <div className="row">
         {!pages && <button className="ghost small" onClick={() => setPages([])}>📷 From a photo</button>}
         <button className="ghost small" onClick={fill}>✨ Write missing sentences &amp; tips</button>
-        <button className="ghost small" onClick={() => { setEdit(null); setBusy(""); setCheck([]); setPages(null); }}>Cancel</button>
-        <button className="primary" onClick={save}>{edit.id ? "Save changes" : "Save as this week's list"}</button>
+        <button className="ghost small" onClick={() => { setEdit(null); setBusy(""); setCheck([]); setPages(null); discard(); }}>Cancel</button>
+        <button className="primary" disabled={saveBlocked(sheet, checked)} onClick={save}>{edit.id ? "Save changes" : "Save as this week's list"}</button>
       </div>
+      {sheet && <label className="sp-checked"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I checked every word against the photo. (The photo is thrown away when I save.)</label>}
       {busy && <p className="fine">{busy}</p>}
+    </div>
+  );
+  if (edit) return (
+    <div className="settings sp-edit sp-serif">
+      {photoBox}
+      {sheet ? <div className="sp-side">{sheetView}{form}</div> : form}
     </div>
   );
 

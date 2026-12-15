@@ -74,3 +74,13 @@
 .sp-photo .thumbs span { font-size: 0.8rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 0.5rem; }
 .sp-check { background: #fff4d6; border: 2px solid #f0b429; border-radius: 12px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; font-size: 0.92rem; }
 .sp-check b { background: #ffe08a; border-radius: 6px; padding: 0 0.3rem; }
+
+/* Photo beside the words while a grown-up checks a list read from a photo. */
+.sp-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+.sp-sheet { position: sticky; top: 0.5rem; max-height: 85vh; overflow: auto; border: 2px solid var(--line); border-radius: 14px; padding: 0.5rem; background: var(--card); }
+.sp-sheet img { display: block; width: 100%; height: auto; margin: 0.4rem 0; border-radius: 8px; }
+.sp-sheet iframe { width: 100%; height: 70vh; border: 0; }
+.sp-sheet.zoom img { width: 200%; max-width: none; }
+.sp-checked { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.6rem 0; font-weight: 600; }
+.sp-checked input { width: 1.3rem; height: 1.3rem; flex: none; }
+@media (max-width: 720px) { .sp-side { grid-template-columns: 1fr; } .sp-sheet { position: static; max-height: 60vh; } }
