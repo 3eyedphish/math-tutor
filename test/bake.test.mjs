@@ -6,6 +6,10 @@ import { makeItem, SKILL } from "../src/engine/skills.js";
 import { WORLDS } from "../src/engine/themes.js";
 import { isCorrect } from "../src/engine/check.js";
 import { classifyError } from "../src/engine/mistakes.js";
+import { cupPuzzle, cupItem, waysToMakeTsp, MEASURES, chapterOpen, finishStation } from "../src/bake/engine.js";
+import { BAKE_MISSIONS } from "../src/bake/missions.js";
+import { MISSIONS, STATION as MSTATION, recordMission } from "../src/mission/engine.js";
+import { freshState } from "../src/engine/learner.js";
 import { RECIPES } from "../src/bake/recipes.js";
 import { NOTEBOOK } from "../src/bake/notebook.js";
 
@@ -183,6 +187,55 @@ for (const sk of BAKE_SKILLS) {
     // Misconception answers are classified.
     for (const [wr, type] of Object.entries(it.misconceptions || {})) if (String(wr) !== String(it.answer)) assert.equal(classifyError(it, wr), type, `${key}: ${wr}`);
   }
+}
+
+// ── Missions ────────────────────────────────────────────────────────────────
+// 7. Cup Puzzle: whole teaspoons, 1 to 4 ways, one-scoop puzzles have exactly one answer.
+for (let lv = 1; lv <= 5; lv++) for (let i = 0; i < 3000; i++) {
+  const pz = cupPuzzle(lv);
+  assert.ok(Number.isInteger(pz.target) && pz.target > 0 && pz.target <= 200, `cup L${lv} target ${pz.target}`);
+  const ways = waysToMakeTsp(pz.measures, pz.target, pz.caps).length;
+  assert.ok(ways >= 1 && ways <= 4, `cup L${lv} has ${ways} ways for ${pz.text}`);
+  if (lv === 3) assert.ok(ways >= 2, "L3 has at least 2 ways");
+  if (lv === 4) { assert.equal(ways, 1); assert.equal(pz.target, pz.scoops * MEASURES[pz.measures[0]].tsp); assert.equal(pz.measures.length, 1); }
+  assert.ok(pz.measures.every((m) => MEASURES[m]), "known measures");
+  const it = cupItem(pz);
+  assert.ok(it.answer && it.skill === "measure" && it.answerType === "mission");
+}
+// Chapters: the bakery missions exist, use real skills, and unlock in order.
+assert.equal(BAKE_MISSIONS.length, 2);
+for (const m of BAKE_MISSIONS) {
+  assert.equal(m.track, "bakery"); assert.equal(m.stations.length, 3);
+  assert.ok(MISSIONS.includes(m), `${m.id} is in MISSIONS`);
+  for (const sn of m.stations) {
+    assert.ok(SKILL[sn.skill]?.bake, `${sn.id} uses a baker skill`);
+    assert.ok(MSTATION[sn.id], `${sn.id} is a station`);
+    if (sn.levels) { assert.ok(sn.levels[0] >= 1 && sn.levels[1] <= SKILL[sn.skill].maxLevel); for (let lv = sn.levels[0]; lv <= sn.levels[1]; lv++) for (let i = 0; i < 300; i++) assert.notEqual(makeItem(sn.skill, lv, WORLDS[0], {}).answerType, "parts"); }
+  }
+  assert.ok(m.finale("Stella").includes("Stella") && m.story("Stella").includes("Stella"));
+}
+{
+  const st = freshState();
+  assert.ok(chapterOpen(st, "bake1") && !chapterOpen(st, "bake2"));
+  const [c1, c2] = BAKE_MISSIONS;
+  for (const sn of c1.stations.slice(0, 2)) assert.deepEqual(finishStation(st, c1, sn.id), { recipe: null, notes: [] });
+  assert.ok(!chapterOpen(st, "bake2"), "a half-finished chapter does not unlock the next");
+  const earned = finishStation(st, c1, c1.stations[2].id);
+  assert.equal(earned.recipe, "ccc");
+  assert.ok(earned.notes.includes("bubbles") && st.bake.chapters.bake1.done && st.bake.recipes.includes("ccc"));
+  assert.ok(chapterOpen(st, "bake2"));
+  assert.deepEqual(finishStation(st, c1, c1.stations[0].id), { recipe: null, notes: [] }, "replaying earns nothing twice");
+  const st2 = freshState(); st2.bake.unlockAll = true;
+  assert.ok(chapterOpen(st2, "bake2"), "grown-up can open every chapter");
+  // Recording: quiz stations record real items (a miss replays in the main game); the cup puzzle is mission-only.
+  const it = makeItem("scale", 2, WORLDS[0], {});
+  let r = recordMission(st, "scaler", it, { correct: false, help: [], ms: 1000, given: "1" });
+  assert.equal(st.history.at(-1).mission, "scaler");
+  assert.equal(st.mistakes.at(-1).mission, "scaler");
+  assert.equal(st.mistakes.at(-1).snap?.approach, "direct", "a missed quiz item comes back as a normal question");
+  r = recordMission(st, "cups", cupItem(cupPuzzle(2)), { correct: true, help: [], ms: 1000, given: "x" });
+  assert.equal(r.support.key, "independent");
+  assert.equal(st.history.at(-1).mission, "cups");
 }
 
 console.log("bake data ok");

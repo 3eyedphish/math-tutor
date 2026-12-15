@@ -5,6 +5,7 @@
 import { makeItem } from "../engine/skills.js";
 import { recordResult } from "../engine/learner.js";
 import { rand, pick, shuffle, fmt, roundTo } from "../engine/util.js";
+import { BAKE_MISSIONS } from "../bake/missions.js";
 
 // Each mission is one scene with three stations, played in order the first time.
 export const MISSIONS = [
@@ -46,6 +47,8 @@ export const MISSIONS = [
       { id: "route", title: "Narwhal navigator", emoji: "🧭", skill: "mult2", focusSkill: "Planning ahead", blurb: "Plan a route with enough air to reach the baby narwhal." },
     ],
   },
+  // 🧁 The Bakery track (src/bake/missions.js): chapters that unlock in order.
+  ...BAKE_MISSIONS,
 ];
 export const MISSION = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
 export const STATIONS = MISSIONS.flatMap((m) => m.stations);
