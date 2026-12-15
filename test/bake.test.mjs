@@ -255,3 +255,30 @@ for (const m of BAKE_MISSIONS) {
 }
 
 console.log("bake data ok");
+
+// ── B8: Grown-ups settings, world hook, Study-mode lessons ──
+{
+  const { chooseSkill, bakeAllowed } = await import("../src/engine/learner.js");
+  const { inventoryLessons, UNITS } = await import("../src/engine/units.js");
+  const { kitchenCardHtml } = await import("../src/bake/BakePanel.jsx").catch(() => ({}));
+  const draw = (st, n = 600) => { const seen = new Set(); for (let i = 0; i < n; i++) seen.add(chooseSkill(st, [])); return seen; };
+  const isBake = (id) => !!BAKE_SKILLS.find((s) => s.id === id);
+  let st = freshState();
+  assert.ok(![...draw(st)].some(isBake), "baker skills are off by default");
+  st.worldId = "bakery";
+  const inBakery = draw(st);
+  assert.ok([...inBakery].some(isBake), "Bakery world turns baker skills on");
+  assert.ok(!inBakery.has("bakeScience"), "science stays off until the Notebook");
+  st.worldId = "unicorn";
+  assert.ok(![...draw(st)].some(isBake), "other worlds have none");
+  st.bake.inAdventures = "always";
+  assert.ok([...draw(st)].some(isBake), "always");
+  st.bake.inAdventures = "off"; st.worldId = "bakery";
+  assert.ok(![...draw(st)].some(isBake), "never");
+  const bakeLessons = UNITS.flatMap((u) => u.lessons.filter((l) => l.bake));
+  assert.ok(bakeLessons.length >= 7 && bakeLessons.every((l) => l.name.startsWith("🧁")));
+  assert.ok(!inventoryLessons(99).some((l) => l.bake), "inventory excludes baker lessons");
+  assert.ok(new Set(UNITS.flatMap((u) => u.lessons.map((l) => l.id))).size === UNITS.flatMap((u) => u.lessons).length, "lesson ids unique");
+  if (kitchenCardHtml) assert.ok(kitchenCardHtml("Stella").includes("1000 mL"));
+  console.log("bake grown-ups ok");
+}

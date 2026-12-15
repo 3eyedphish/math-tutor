@@ -65,10 +65,20 @@ export const mastery = (st, id) => {
   return Math.min(1, (k.level - 1 + acc) / max);
 };
 
+// Baker skills start "off". Grown-ups choose where they appear: never, only in the Bakery world, or always.
+export function bakeAllowed(st, s) {
+  const f = st.skills[s.id].focus;
+  if (!s.bake) return f !== "off";
+  const where = st.bake?.inAdventures || "bakery";
+  if (where === "off") return false;
+  if (f !== "off" || where === "always") return true;
+  return where === "bakery" && st.worldId === "bakery" && !(s.id === "bakeScience");
+}
+
 // ── Choosing what to practise next ──────────────────────────────────────────
 export function chooseSkill(st, recentSkills) {
   const ranges = studyRanges(st);
-  const pool = ranges ? SKILLS.filter((s) => ranges[s.id]) : SKILLS.filter((s) => !s.lab && st.skills[s.id].focus !== "off");
+  const pool = ranges ? SKILLS.filter((s) => ranges[s.id]) : SKILLS.filter((s) => !s.lab && bakeAllowed(st, s));
   const weights = pool.map((s) => {
     const k = st.skills[s.id];
     if (recentSkills.slice(-2).includes(s.id)) return 0.02; // interleave: avoid back-to-back repeats
@@ -138,7 +148,7 @@ export function chooseApproach(st, item, recentApproaches) {
 // A missed question that's due for its second chance, if any.
 export function dueReview(st, recentSkills) {
   const ranges = studyRanges(st);
-  const allowed = (sk) => !SKILL[sk]?.lab && (ranges ? !!ranges[sk] : st.skills[sk]?.focus !== "off");
+  const allowed = (sk) => !SKILL[sk]?.lab && (ranges ? !!ranges[sk] : (SKILL[sk]?.bake ? bakeAllowed(st, SKILL[sk]) : st.skills[sk]?.focus !== "off"));
   return st.mistakes.find((m) => m.status === "open" && m.dueAt <= st.counter && allowed(m.skill) && !recentSkills.slice(-1).includes(m.skill)) || null;
 }
 export function reviewItem(st, m, theme) {
