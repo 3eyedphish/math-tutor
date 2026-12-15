@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync } from "nod
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { naturePhotos } from "./tools/photo-plugin.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, "dist");
@@ -16,6 +17,7 @@ const res = await build({
   bundle: true, minify: true, format: "iife", write: false, jsx: "automatic",
   target: ["safari15", "chrome100"], define: { "process.env.NODE_ENV": '"production"' }, legalComments: "none",
   nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(":") : [],
+  plugins: [naturePhotos(root)],
 });
 const js = res.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const css = readFileSync(join(root, "src/styles.css"), "utf8") + "\n" + readFileSync(join(root, "src/mission/mission.css"), "utf8") + "\n" + readFileSync(join(root, "src/spell/spell.css"), "utf8") + "\n" + readFileSync(join(root, "src/little/little.css"), "utf8") + "\n" + readFileSync(join(root, "src/bake/bake.css"), "utf8");
@@ -34,6 +36,7 @@ const cres = await build({
   bundle: true, minify: true, format: "iife", write: false, jsx: "automatic",
   target: ["safari15", "chrome100"], define: { "process.env.NODE_ENV": '"production"' }, legalComments: "none",
   nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(":") : [],
+  plugins: [naturePhotos(root)],
 });
 const cjs = cres.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const chtml = readFileSync(join(root, "public/class.template.html"), "utf8").replace("/*CSS*/", () => readFileSync(join(root, "src/class/class.css"), "utf8")).replace("/*JS*/", () => cjs);

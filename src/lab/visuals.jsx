@@ -1,12 +1,17 @@
 // Pictures for the Thinking Lab: minicomputer boards, arrow roads and strings.
 import { PLACE, SQ } from "../engine/labskills.js";
 import { FibSpiral } from "../class/Nature.jsx";
+import { SpiralHead } from "../class/Spirals.jsx";
+import { SPIRAL_HEADS } from "../class/engine.js";
+import LAB_IMG from "nature-photos:lab";
 
 export function LabVisual({ v, value, onChange, mode, placed, onRegion }) {
   if (v.kind === "mini") return <MiniBoards boards={value || v.boards} boards2={v.boards2} onTap={onChange ? (p, i) => onChange(tapBoard(value, p, i, mode)) : null} />;
   if (v.kind === "arrows") return <ArrowRoad {...v} />;
   if (v.kind === "strings") return <Strings {...v} placed={placed || v.placed} onRegion={onRegion} />;
   if (v.kind === "fib") return <div className="lab-fib"><FibSpiral k={v.k} /></div>;
+  if (v.kind === "photo") return LAB_IMG[v.id] ? <figure className="lab-photo"><img src={LAB_IMG[v.id]} alt={v.title} draggable="false" /><figcaption>Photo: {v.credit}</figcaption></figure> : null;
+  if (v.kind === "spirals") { const head = SPIRAL_HEADS.find((h) => h.id === v.head) || SPIRAL_HEADS[0]; return <div className="lab-fib"><SpiralHead head={head} aLit={v.other ? 0 : head.a} bLit={v.other ? head.b : 0} label={`${head.name} flower head with its spirals coloured`} /></div>; }
   return null;
 }
 function tapBoard(bs, p, i, mode) {

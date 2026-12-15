@@ -1,6 +1,8 @@
 // Classroom board: decks cover the chosen facts, answers are right, tricks add up.
 import assert from "node:assert/strict";
-import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES, multipliers, factFamily, missingFactorSteps, share, decimalOf, fractionOf, simplify, storyProblem, STORY_KINDS, fibonacci, goldenSteps, PHI, GOLDEN_ANGLE, DECIMAL_FRACTIONS, fibSquares, seeds, CIRCLES, circleSteps, ARCHIMEDES_SIDES, polygonPi, growth, GROWTH_PIECES, sqrtCheck, longDivision, CONSTANTS } from "../src/class/engine.js";
+import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES, multipliers, factFamily, missingFactorSteps, share, decimalOf, fractionOf, simplify, storyProblem, STORY_KINDS, fibonacci, goldenSteps, PHI, GOLDEN_ANGLE, DECIMAL_FRACTIONS, fibSquares, seeds, CIRCLES, circleSteps, ARCHIMEDES_SIDES, polygonPi, growth, GROWTH_PIECES, sqrtCheck, longDivision, CONSTANTS, spiralPos, spiralTurn, spiralSeeds, SPIRAL_HEADS } from "../src/class/engine.js";
+import { PHOTOS, shown, byId } from "../src/class/photos/photos.js";
+import { existsSync, statSync, readFileSync } from "node:fs";
 
 const rng = makeRng(42);
 // 1. Every card's answer matches its question.
@@ -148,4 +150,39 @@ assert.equal(142857 * 2, 285714); assert.equal(142857 * 7, 999999);
 for (const k of [1, 2, 3, 7, 8, 9, 11]) for (const s of longDivision(1, k, 8).steps) assert.equal(s.digit * k + s.rem, s.bring, "each long-division step checks");
 for (const c of CONSTANTS) assert.ok(Math.abs(Number(c.digits.slice(0, 17)) - c.value) < 1e-14, `${c.name} digits match`);
 assert.ok(CONSTANTS.every((c, i) => i === 0 || CONSTANTS[i - 1].value < c.value), "listed smallest to largest");
+// 11. Counting spirals: each set of F spirals splits the seeds evenly, neighbours sit side by side,
+// and the two sets of a head turn opposite ways.
+for (const h of SPIRAL_HEADS) {
+  assert.equal(fibonacci(20).indexOf(h.b), fibonacci(20).indexOf(h.a) + 1, `${h.name}: next-door Fibonacci numbers`);
+  assert.notEqual(spiralTurn(h.a), spiralTurn(h.b), `${h.name}: the two sets turn opposite ways`);
+  for (const F of [h.a, h.b]) {
+    const sizes = Array.from({ length: F }, (_, p) => spiralSeeds(h.seeds, F, p).length);
+    assert.equal(sizes.reduce((x, y) => x + y, 0), h.seeds, "every seed is on exactly one spiral of each set");
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    const one = spiralSeeds(h.seeds, F, 0);
+    for (let i = 1; i < one.length; i++) assert.equal(one[i - 1] - one[i], F, "one spiral = every F-th seed");
+  }
+}
+// 12. Nature photos: the manifest is all a new photo needs, so check it hard.
+const ids = new Set();
+let total = 0;
+const credits = readFileSync(new URL("../src/class/photos/CREDITS.md", import.meta.url), "utf8");
+for (const p of PHOTOS) {
+  assert.ok(/^[a-z0-9-]+$/.test(p.id) && !ids.has(p.id), `photo id ${p.id}: lowercase-with-dashes and unique`); ids.add(p.id);
+  const f = new URL(`../src/class/photos/img/${p.id}.jpg`, import.meta.url);
+  assert.ok(existsSync(f), `img/${p.id}.jpg exists`);
+  const kb = statSync(f).size / 1024;
+  assert.ok(kb <= 60, `${p.id}.jpg is ${kb.toFixed(0)} KB: shrink it with tools/photos.py`);
+  if (p.show !== false) total += kb;
+  for (const k of ["title", "credit", "source", "license"]) assert.ok(typeof p[k] === "string" && p[k], `${p.id}: ${k}`);
+  assert.ok([true, false, null].includes(p.free), `${p.id}: free is true, false or null`);
+  assert.ok(p.where.length && p.where.every((w) => ["count", "howto", "gallery"].includes(w)), `${p.id}: where`);
+  if (p.count) assert.ok(Number.isFinite(p.count.n) && p.count.what, `${p.id}: count`);
+  if (p.ask) assert.ok(p.answer, `${p.id}: ask needs an answer`);
+  if (p.reveal) assert.ok(byId(p.reveal) && byId(p.reveal).show !== false, `${p.id}: reveal photo exists and is shown`);
+  if (p.lab) assert.ok(p.lab.text && p.lab.answerType && p.lab.answer && p.lab.hint && p.lab.steps?.length, `${p.id}: lab question`);
+  assert.ok(credits.includes(p.id), `${p.id} is listed in CREDITS.md`);
+}
+assert.ok(total < 700, `photos built in: ${total.toFixed(0)} KB (keep the offline board small)`);
+assert.ok(shown("count").length >= 5 && shown("howto").length && shown("gallery").length);
 console.log("class: ok");

@@ -2,7 +2,8 @@
 // famous numbers that never end. The ideas come from the classroom board's 🌻 Nature's
 // Numbers lessons; here she works them out herself, one puzzle at a time.
 import { rand, pick, chance, shuffle, cleanWrong } from "./util.js";
-import { fibonacci, PHI, CIRCLES, CONSTANTS, longDivision } from "../class/engine.js";
+import { fibonacci, PHI, CIRCLES, CONSTANTS, longDivision, SPIRAL_HEADS } from "../class/engine.js";
+import { PHOTOS } from "../class/photos/photos.js";
 
 const num = (n) => String(n);
 const FIB = fibonacci(16); // 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, ...
@@ -33,6 +34,39 @@ function inNature() {
   const [flower, part, n] = pick(PLANTS);
   const others = shuffle([4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 30].filter((x) => !FIB_SET.has(x))).slice(0, 3);
   return { text: `Many flowers have a Fibonacci number of petals.\nWhich of these could be the number of ${part} on a ${flower}?`, answerType: "choice", choices: shuffle([num(n), ...others.map(num)]), answer: num(n), hint: "Fibonacci numbers: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55…", steps: [`Fibonacci numbers: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55…`, `${n} is one of them; ${others.join(", ")} are not`], natureKind: "petals" };
+}
+
+// Photo questions come straight from the photo list (src/class/photos/photos.js): any photo with
+// a `lab` question shows up here, so adding one needs no code change.
+export const LAB_PHOTOS = PHOTOS.filter((p) => p.show !== false && p.lab);
+function photoQ() {
+  const p = pick(LAB_PHOTOS);
+  return { ...p.lab, wrong: p.lab.answerType === "number" ? cleanWrong(Number(p.lab.answer), [Number(p.lab.answer) + 1, Number(p.lab.answer) - 1]) : undefined, visual: { kind: "photo", id: p.id, title: p.title, credit: p.credit }, showVisual: true, natureKind: "photo", photoId: p.id };
+}
+
+// How botanists count spirals (parastichies): mark a start, count one way, then the other,
+// compare with Fibonacci, divide, and be honest when the count is off.
+function countMethod() {
+  const r = Math.random(), h = pick(SPIRAL_HEADS);
+  const visual = { kind: "spirals", head: h.id }, base = { visual, showVisual: true, natureKind: "howCount" };
+  if (r < 0.3) {
+    const ans = (h.b / h.a).toFixed(2);
+    return { ...base, text: `You counted ${h.a} spirals one way and ${h.b} the other.\nDivide the bigger count by the smaller one, to 2 decimal places.`, answerType: "number", allowDot: true, answer: ans, wrong: [(h.a / h.b).toFixed(2), (h.b / h.a + 0.1).toFixed(2), (h.b / h.a - 0.1).toFixed(2)], hint: `${h.b} ÷ ${h.a}: how many ${h.a}s fit, then the tenths and hundredths.`, steps: [`${h.b} ÷ ${h.a} = ${(h.b / h.a).toFixed(4)}`, `To 2 decimal places: ${ans}`, "Close to the golden ratio φ ≈ 1.618"], countKind: "divide" };
+  }
+  if (r < 0.55) {
+    const i = rand(6, 9), right = FIB[i], off = right + pick([-1, 1]);
+    return { ...base, visual: { kind: "spirals", head: h.id, other: true }, text: `A class counted ${FIB[i - 1]} spirals one way and ${off} the other way.\nCounts are sometimes off by one. Which Fibonacci number is closest to ${off}?`, answerType: "number", answer: num(right), wrong: cleanWrong(right, [off, FIB[i - 1], FIB[i + 1]]), hint: "1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144…", steps: [`The Fibonacci number next to ${FIB[i - 1]} is ${right}`, `${off} is just 1 away from ${right}`, `Write down ${off} anyway: real counts are data, even when they miss`], countKind: "offByOne" };
+  }
+  if (r < 0.8) {
+    const [q, ans, choices, steps] = pick([
+      ["Where should you count the spirals on a sunflower?", "Near the outer edge", ["Near the outer edge", "Right in the middle"], ["In the middle the spirals are tiny and change", "Near the edge they are clear, so the count is reliable"]],
+      ["What do you do first when you count spirals?", "Mark a starting seed", ["Mark a starting seed", "Divide by 1.618", "Count the petals"], ["Mark one seed near the edge", "Its spiral is spiral number 1", "Then count every spiral going the same way"]],
+      ["You've counted all the spirals going one way. What next?", "Count the ones going the other way", ["Count the ones going the other way", "Count the same ones again", "Stop"], ["Every seed is on two spirals, one in each direction", "Count the other set too", "Then compare the two numbers"]],
+      ["Which set of spirals gives the smaller number?", "The shallower, flatter spirals", ["The shallower, flatter spirals", "The steeper spirals"], ["Flatter spirals wrap round more slowly", "So there are fewer of them: the smaller count"]],
+    ]);
+    return { ...base, text: q, answerType: "choice", choices: shuffle(choices), answer: ans, hint: "Think of the steps: mark, count one way, count the other way, compare.", steps, countKind: "method" };
+  }
+  return { ...base, visual: undefined, showVisual: false, text: "Each new seed turns about 137.5° from the one before.\nThat angle is 360 × (2 − φ), with φ ≈ 1.618.", answerType: "blanks", template: [{ pre: "2 − 1.618 = ", label: "?", post: "" }, { pre: "360 × 0.382 ≈ ", label: "?", post: "° (to 1 decimal place)" }], answer: ["0.382", "137.5"], hint: "2 − 1.618: take 1.618 from 2. Then 360 × 0.382 = 360 × 0.4 − 360 × 0.018.", steps: ["2 − 1.618 = 0.382", "360 × 0.382 = 137.52", "About 137.5°, the golden angle"], countKind: "angle" };
 }
 
 // Level 3: divide each Fibonacci number by the one before and close in on the golden ratio.
@@ -75,8 +109,8 @@ function famous() {
 
 export function nature(level) {
   if (level === 1) return nextFib();
-  if (level === 2) return chance(0.3) ? nextFib() : inNature();
-  if (level === 3) return chance(0.25) ? inNature() : golden();
+  if (level === 2) { const r = Math.random(); return r < 0.25 ? nextFib() : r < 0.5 && LAB_PHOTOS.length ? photoQ() : inNature(); }
+  if (level === 3) { const r = Math.random(); return r < 0.2 ? inNature() : r < 0.35 && LAB_PHOTOS.length ? photoQ() : r < 0.65 ? countMethod() : golden(); }
   if (level === 4) return chance(0.25) ? golden() : piCircle();
   return chance(0.25) ? piCircle() : famous();
 }

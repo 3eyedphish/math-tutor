@@ -412,3 +412,33 @@ export const CONSTANTS = [
   { id: "three", sym: "3", name: "Three", value: 3, digits: "3", note: "A hexagon in a circle goes round exactly 3 diameters." },
   { id: "pi", sym: "π", name: "Pi", value: Math.PI, digits: "3.14159265358979323846", note: "How many diameters go once round any circle." },
 ];
+
+// ── Counting spirals (parastichies) ────────────────────────────────────────────
+// Seeds k, k + F, k + 2F… (F a Fibonacci number) sit on one spiral. Number the F spirals in order
+// around the head: neighbouring spirals differ by the Fibonacci number before F.
+export function spiralPos(k, F) {
+  const fib = fibonacci(20), P = fib[fib.lastIndexOf(F) - 1];
+  let inv = 1;
+  while ((inv * P) % F !== 1 % F) inv++;
+  return ((k % F) * inv) % F;
+}
+// Which way a family of F spirals turns as it goes out from the middle: +1 clockwise on screen
+// (y down), -1 anticlockwise.
+export function spiralTurn(F, turn = GOLDEN_ANGLE) {
+  let d = (F * turn) % 360;
+  if (d > 180) d -= 360;
+  return d > 0 ? 1 : -1;
+}
+// Heads to count on the board: seeds, and the two sets of spirals you can see near the edge.
+export const SPIRAL_HEADS = [
+  { id: "cone", name: "Pinecone-size", seeds: 140, a: 8, b: 13 },
+  { id: "daisy", name: "Daisy-size", seeds: 260, a: 13, b: 21 },
+  { id: "sunflower", name: "Sunflower-size", seeds: 700, a: 21, b: 34 },
+  { id: "big", name: "Giant sunflower", seeds: 1500, a: 34, b: 55 },
+];
+// The seeds of one spiral, from the edge in to the middle.
+export function spiralSeeds(count, F, pos) {
+  const out = [];
+  for (let k = count - 1; k >= 0; k--) if (spiralPos(k, F) === pos) out.push(k);
+  return out;
+}

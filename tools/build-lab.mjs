@@ -1,6 +1,7 @@
 // Builds the stand-alone Thinking Lab preview as one HTML page (React loaded from cdnjs).
 // Usage: node tools/build-lab.mjs [out.html]     (needs: npm install)
 import { build } from "esbuild";
+import { naturePhotos } from "./photo-plugin.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +23,7 @@ const globals = {
 };
 const res = await build({
   entryPoints: [join(root, "src/lab/proto.jsx")], bundle: true, minify: true, format: "iife", write: false,
-  jsx: "automatic", target: ["safari15", "chrome100"], legalComments: "none", plugins: [globals],
+  jsx: "automatic", target: ["safari15", "chrome100"], legalComments: "none", plugins: [globals, naturePhotos(root)],
 });
 const js = res.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const css = readFileSync(join(root, "src/styles.css"), "utf8");

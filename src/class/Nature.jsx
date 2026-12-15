@@ -5,14 +5,17 @@ import { useEffect, useState } from "react";
 import { fibonacci, goldenSteps, fibSquares, seeds, PHI, GOLDEN_ANGLE } from "./engine.js";
 import { Blank, Walk, Why, Ask, Reveal, Frac } from "./fill.jsx";
 import { Stepper } from "./Tricks.jsx";
-import * as PHOTOS from "./photos/index.js";
+import { shown } from "./photos/photos.js";
+import { HowToCount, PhotoCard, Gallery } from "./Spirals.jsx";
 import { PiRoll, PiSqueeze, EGrow, RootTwo, Repeating, FamousLine } from "./Constants.jsx";
 
 export const NATURE = [
   { id: "fib", emoji: "🐚", title: "The Fibonacci spiral", line: "1, 1, 2, 3, 5, 8… add the two before. Squares make a spiral." },
   { id: "golden", emoji: "📏", title: "The golden ratio", line: "Divide each one by the one before: 1.6, 1.625, 1.615… → 1.618" },
   { id: "sunflower", emoji: "🌻", title: "Sunflower seeds", line: "Turn 137.5° for each new seed and the spirals appear." },
+  { id: "howto", emoji: "🔍", title: "How to count spirals", line: "Mark a seed, count one way, then the other. Divide: 55 ÷ 34 ≈ 1.618?" },
   { id: "count", emoji: "🌼", title: "Count nature's spirals", line: "Petals, pinecones, pineapples: Fibonacci numbers show up." },
+  { id: "photos", emoji: "📸", title: "Spirals in nature photos", line: "Aloe, romanesco, ferns, and spirals drawn on galaxies: check them!" },
   { id: "pi", emoji: "🥫", title: "π: around a circle", line: "Roll out a circle. It's 3 diameters and a bit: 3.14…", group: "never" },
   { id: "archimedes", emoji: "⬡", title: "π: Archimedes' squeeze", line: "Shapes inside and outside trap π between 3 and 4, then closer.", group: "never" },
   { id: "e", emoji: "🐷", title: "e: the growing piggy bank", line: "Growth that grows too: $1 becomes $2.25, $2.61… $2.718", group: "never" },
@@ -50,7 +53,9 @@ export default function Nature() {
       {open === "fib" && <Spiral />}
       {open === "golden" && <Golden />}
       {open === "sunflower" && <Sunflower />}
+      {open === "howto" && <HowToCount />}
       {open === "count" && <Count />}
+      {open === "photos" && <Gallery />}
       {open === "pi" && <PiRoll />}
       {open === "archimedes" && <PiSqueeze />}
       {open === "e" && <EGrow />}
@@ -207,31 +212,13 @@ function Sunflower() {
   );
 }
 
-// Real photos (public domain or CC0, Wikimedia Commons) so the class counts real petals and spirals.
-const COUNTS = [
-  { photo: PHOTOS.trillium, name: "Trillium", n: 3, what: "petals", credit: "Cbaile19, CC0" },
-  { photo: PHOTOS.buttercup, name: "Buttercup", n: 5, what: "petals", credit: "Cbaile19, CC0" },
-  { photo: PHOTOS.cosmos, name: "Cosmos", n: 8, what: "petals, often", credit: "Kryesmin, CC0" },
-  { photo: PHOTOS.blackEyedSusan, name: "Black-eyed Susan", n: 13, what: "petals, often", credit: "E. Tramontana/USFWS, public domain" },
-  { photo: PHOTOS.pinecone, name: "Pinecone", n: 8, what: "spirals one way, 13 the other (often)", credit: "RoRo, CC0" },
-  { photo: PHOTOS.pineapple, name: "Pineapple", n: 8, what: "spirals one way, 13 the other (often)", credit: "Wilfredo Rodríguez, CC0" },
-  { photo: PHOTOS.sunflower, name: "Sunflower head", n: 34, what: "spirals one way, 55 the other (often)", credit: "Morgan Sessions, CC0" },
-];
 function Count() {
   const f = fibonacci(11);
   return (
     <div className="cb-lesson-body">
       <div className="cb-mults">{f.map((v, i) => <span key={i}><b>{v}</b></span>)}</div>
       <div className="cb-count-grid">
-        {COUNTS.map((c) => (
-          <div key={c.name} className="cb-count-card">
-            <img className="cb-count-photo" src={c.photo} alt={c.name} draggable="false" />
-            <b>{c.name}</b>
-            <span className="cb-count-n"><Blank value={c.n} /></span>
-            <span className="cb-fine">{c.what}</span>
-            <span className="cb-credit">Photo: {c.credit}</span>
-          </div>
-        ))}
+        {shown("count").map((p) => <PhotoCard key={p.id} p={p} />)}
       </div>
       <Why>
         <p>Plants that grow new parts by turning the golden angle end up with Fibonacci numbers of spirals. It isn't a rule every plant follows. Lots of flowers have 4 or 6 petals! In 2012, people all over Britain grew sunflowers for scientists to count (it was called Turing's Sunflowers). Of 657 flower heads, about 4 out of 5 had Fibonacci spirals, and about 1 in 5 did not.</p>
