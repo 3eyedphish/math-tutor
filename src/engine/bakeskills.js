@@ -289,9 +289,154 @@ export function ratio(level) {
   return ratioReverse();
 }
 
+// ── bakeTime: Oven & Timer ──────────────────────────────────────────────────
+const p2 = (m) => String(m).padStart(2, "0");
+const clock = (mins) => { const m = ((mins % 720) + 720) % 720, h = Math.floor(m / 60) || 12; return [h, m % 60]; }; // minutes since 12:00, as a 12-hour clock
+const clockText = (mins) => { const [h, m] = clock(mins); return `${h}:${p2(m)}`; };
+
+function timeAdd() {
+  const h = rand(1, 11), m = pick([10, 15, 20, 25, 30, 35, 40, 45, 50, 55]), d = rand(5, 45);
+  const end = (h % 12) * 60 + m + d, [eh, em] = clock(end);
+  return { text: `Cookies go in the oven at ${h}:${p2(m)} and bake for ${d} minutes.\nWhat time do they come out?`, answerType: "blanks", template: [{ pre: "", label: "?", post: " :" }, { pre: "", label: "?", post: "" }], answer: [num(eh), p2(em)], hint: `An hour has 60 minutes. Count up to the next hour, then add the rest.`, steps: m + d > 60 ? [`${h}:${p2(m)} + ${60 - m} minutes = ${(h % 12) + 1 || 12}:00`, `${d} − ${60 - m} = ${d - (60 - m)} minutes left`, `${eh}:${p2(em)}`] : [`${m} + ${d} = ${m + d} minutes`, `${eh}:${p2(em)}`], visual: { kind: "timeline", blocks: [{ label: "bake", min: d }], start: `${h}:${p2(m)}`, ready: "?" }, calc: { endTime: { h, m, add: d } }, story: (t) => `${t.hero} puts a tray in the oven at ${h}:${p2(m)}. It bakes for ${d} minutes. When is it done? (Hour, then minutes)` };
+}
+
+function timeBatches() {
+  const v = rand(0, 2);
+  if (v === 0) {
+    const trays = rand(2, 6), min = pick([8, 10, 12, 15, 20]), a = trays * min;
+    return { text: `${trays} trays, ${min} minutes each, baked one at a time.\nHow many minutes in all?`, answerType: "number", answer: num(a), wrong: cleanWrong(a, [trays + min, a + min, a - min, min]), hint: `${trays} groups of ${min} minutes.`, steps: [`${trays} × ${min} = ${a}`], calc: { mul: [trays, min] }, story: (t) => `${t.hero} bakes ${trays} trays, one after another. Each takes ${min} minutes. How many minutes altogether?` };
+  }
+  if (v === 1) {
+    const min = rand(65, 175), h = Math.floor(min / 60), r = min % 60;
+    return { text: `Convert.\n${min} minutes = ? hours ? minutes`, answerType: "blanks", template: [{ pre: "", label: "?", post: " h" }, { pre: "", label: "?", post: " min" }], answer: [num(h), num(r)], hint: `1 hour = 60 minutes. How many full hours fit in ${min} minutes?`, steps: [`${min} ÷ 60 = ${h} R ${r}`, `${h} hour${h > 1 ? "s" : ""} and ${r} minutes`], calc: { minutes: min, out: { hm: true } } };
+  }
+  const h = rand(1, 11), sm = rand(35, 55), em = rand(5, 25), a = 60 - sm + em, nh = (h % 12) + 1 || 12, wrong = 100 + em - sm;
+  return { text: `How many minutes from ${h}:${sm} to ${nh}:${p2(em)}?`, answerType: "number", answer: num(a), wrong: cleanWrong(a, [wrong, sm - em, a + 10, em + sm]), misconceptions: { [wrong]: "time100" }, hint: `Count up to the next hour first. Then add the minutes after it.`, steps: [`${h}:${sm} to ${nh}:00 is ${60 - sm} minutes`, `${nh}:00 to ${nh}:${p2(em)} is ${em} minutes`, `${60 - sm} + ${em} = ${a}`], visual: { kind: "timeline", blocks: [{ label: "", min: a }], start: `${h}:${sm}`, ready: `${nh}:${p2(em)}` }, calc: { elapsed: { from: (h % 12) * 60 + sm, to: ((h % 12) + 1) * 60 + em } } };
+}
+
+function timeBackward() {
+  const readyH = rand(4, 9), readyM = pick([0, 30]), rise = pick([45, 60, 75, 90, 105, 120]), bake = pick([20, 25, 30, 35, 40, 45, 50, 60]), cool = pick([10, 15, 20, 30]);
+  const total = rise + bake + cool, ready = readyH * 60 + readyM, start = ready - total;
+  if (start < 60) return timeBackward();
+  const [sh, sm] = clock(start), hm = (min) => `${Math.floor(min / 60) ? `${Math.floor(min / 60)} h ` : ""}${min % 60 ? `${min % 60} min` : ""}`.trim();
+  return { text: `The cakes must be ready at ${readyH}:${p2(readyM)}.\nThey need ${hm(rise)} to rise, ${bake} minutes to bake and ${cool} minutes to cool.\nWhat is the latest time to start?`, answerType: "blanks", template: [{ pre: "", label: "?", post: " :" }, { pre: "", label: "?", post: "" }], answer: [num(sh), p2(sm)], hint: `Add the times to find the total, then count backward from ${readyH}:${p2(readyM)}.`, steps: [`${rise} + ${bake} + ${cool} = ${total} minutes = ${hm(total)}`, `${readyH}:${p2(readyM)} − ${hm(total)} = ${sh}:${p2(sm)}`], visual: { kind: "timeline", blocks: [{ label: "rise", min: rise }, { label: "bake", min: bake }, { label: "cool", min: cool }], start: "?", ready: `${readyH}:${p2(readyM)}` }, calc: { backward: { ready, total } } };
+}
+
+function timeWarmup() {
+  const targets = OVEN.map(([f]) => f);
+  for (let i = 0; i < 50; i++) {
+    const t = pick(targets), start = pick([50, 65, 70, 75, 80]), rate = pick([10, 15, 20, 25, 30, 35]);
+    if ((t - start) % rate || (t - start) / rate < 4 || (t - start) / rate > 30) continue;
+    const a = (t - start) / rate;
+    return { text: `The oven is ${start} °F and heats up ${rate} °F every minute.\nHow many minutes until it reaches ${t} °F?`, answerType: "number", answer: num(a), wrong: cleanWrong(a, [t - start, a + 1, a - 1, Math.round(t / rate)]), hint: `How many jumps of ${rate} °F fit between ${start} and ${t}?`, steps: [`${t} − ${start} = ${t - start} °F to climb`, `${t - start} ÷ ${rate} = ${a} minutes`], calc: { warm: { start, rate, target: t } } };
+  }
+  return { text: "The oven is 75 °F and heats up 25 °F every minute.\nHow many minutes until it reaches 350 °F?", answerType: "number", answer: "11", wrong: [275, 10, 12], hint: "How many jumps of 25 °F fit between 75 and 350?", steps: ["350 − 75 = 275 °F to climb", "275 ÷ 25 = 11 minutes"], calc: { warm: { start: 75, rate: 25, target: 350 } } };
+}
+
+export function bakeTime(level) {
+  if (level === 1) return timeAdd();
+  if (level === 2) return timeBatches();
+  if (level === 3) return timeBackward();
+  return timeWarmup();
+}
+
+// ── bakeShop: Bake Sale Business (money) ────────────────────────────────────
+const money = (x) => String(Math.round(x * 100) / 100);
+const $ = (x) => `$${(Math.round(x * 100) / 100).toFixed(2)}`;
+const SELL = ["cookies", "muffins", "brownies", "cupcakes"];
+function shopTotal() {
+  const things = pick(SELL), price = pick([0.25, 0.5, 0.75, 1.25, 1.5, 2, 2.5, 3.25]), n = rand(3, 12), a = money(price * n);
+  return { text: `${things[0].toUpperCase() + things.slice(1)} cost ${$(price)} each.\n${n} ${things} cost $?`, answerType: "number", allowDot: true, answer: a, wrong: [money(price + n), money(price * n * 10), money(price * n / 10), money(n / price)].filter((w) => w !== a), hint: `${n} groups of ${$(price)}. Think in cents: ${Math.round(price * 100)} × ${n}.`, steps: [`${Math.round(price * 100)} cents × ${n} = ${Math.round(price * 100) * n} cents`, `${Math.round(price * 100) * n} cents = ${$(price * n)}`], visual: { kind: "tag", price: $(price), label: `each` }, calc: { mul: [price, n] }, story: (t) => `${t.hero} sells ${things} for ${$(price)} each. ${n} customers each buy one. How many dollars?` };
+}
+function shopPerItem() {
+  const n = pick([6, 8, 10, 12, 20, 24]), per = pick([0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5]), cost = Math.round(per * n * 100) / 100, a = money(per);
+  return { text: `A batch costs ${$(cost)} to make and makes ${n} cookies.\nWhat is the cost of one cookie?`, answerType: "number", allowDot: true, answer: a, wrong: [money(cost * n), money(cost - n), money(per * 10), money(per / 10)].filter((w) => w !== a && Number(w) > 0), hint: `Share the cost equally: ${$(cost)} ÷ ${n}. Try cents: ${Math.round(cost * 100)} ÷ ${n}.`, steps: [`${Math.round(cost * 100)} cents ÷ ${n} = ${Math.round(per * 100)} cents`, `${Math.round(per * 100)} cents = ${$(per)}`], calc: { mul: [cost, 1 / n] } };
+}
+function shopProfit() {
+  const n = pick([12, 18, 24, 30, 36, 48]), price = pick([0.5, 0.75, 1, 1.25, 1.5]), rev = price * n, cost = Math.max(2, Math.round((rev * pick([0.2, 0.25, 0.3, 0.4])) / 0.5) * 0.5), profit = rev - cost, a = money(profit);
+  if (profit <= 0 || money(rev) === a) return shopProfit();
+  return { text: `${n} cookies sold at ${$(price)} each.\nThe ingredients cost ${$(cost)}.\nWhat is the profit?`, answerType: "number", allowDot: true, answer: a, wrong: [money(rev), money(rev + cost), money(cost), money(profit * 2)].filter((w) => w !== a), misconceptions: { [money(rev)]: "revenueAsProfit" }, hint: `First find the money in: ${n} × ${$(price)}. Then take away what the ingredients cost.`, steps: [`Money in: ${n} × ${$(price)} = ${$(rev)}`, `Profit = money in − cost = ${$(rev)} − ${$(cost)} = ${$(profit)}`], calc: { profit: { n, price, cost } }, story: (t) => `${t.hero} sells ${n} cookies for ${$(price)} each. The ingredients cost ${$(cost)}. How many dollars of profit?` };
+}
+function shopBetterBuy() {
+  const what = pick(["flour", "sugar", "butter", "chocolate chips"]), units = pick([[2, 5], [2, 4], [4, 10], [5, 10]]), [sa, sb] = units;
+  const prices = [1, 1.2, 1.25, 1.3, 1.5, 1.6, 1.75, 2];
+  const ua = pick(prices);
+  let ub = pick(prices);
+  if (ub === ua) ub = ua === 2 ? 1.75 : 2;
+  const pa = ua * sa, pb = ub * sb, win = ua < ub ? `${sa} lb bag` : `${sb} lb bag`;
+  return { text: `${what[0].toUpperCase() + what.slice(1)}: ${sa} lb for ${$(pa)}, or ${sb} lb for ${$(pb)}.\nWhich bag costs less per pound?`, answerType: "choice", choices: [`${sa} lb bag`, `${sb} lb bag`], answer: win, hint: `Find the price of 1 pound in each bag: price ÷ pounds.`, steps: [`${sa} lb bag: ${$(pa)} ÷ ${sa} = ${$(ua)} per lb`, `${sb} lb bag: ${$(pb)} ÷ ${sb} = ${$(ub)} per lb`, `${win} costs less per pound`], visual: { kind: "tag", price: `${$(pa)} / ${sa} lb`, label: `${$(pb)} / ${sb} lb` }, calc: { buy: [[sa, pa], [sb, pb]] } };
+}
+export function bakeShop(level) {
+  if (level === 1) return shopTotal();
+  if (level === 2) return shopPerItem();
+  if (level === 3) return shopProfit();
+  return shopBetterBuy();
+}
+
+// ── pans: Pan Puzzles (area and perimeter) ──────────────────────────────────
+function pansCut() {
+  const s = pick([2, 3]), sizes = s === 2 ? [6, 8, 10, 12] : [6, 9, 12], w = pick(sizes), h = pick(sizes), a = (w / s) * (h / s);
+  return { text: `A ${w} × ${h} inch pan of brownies is cut into ${s}-inch squares.\nHow many brownies?`, answerType: "number", answer: num(a), wrong: cleanWrong(a, [w * h, (w / s) + (h / s), (w * h) / s, a + (w / s)]), hint: `How many ${s}-inch squares fit across? How many fit down? Multiply.`, steps: [`${w} ÷ ${s} = ${w / s} across`, `${h} ÷ ${s} = ${h / s} down`, `${w / s} × ${h / s} = ${a}`], visual: { kind: "areaSplit", rows: h / s, cols: w / s, splits: [] }, calc: { cut: { w, h, s } }, story: (t) => `${t.hero} cuts a ${w} × ${h} inch pan into ${s}-inch squares. How many pieces?` };
+}
+function pansCompare() {
+  const w = rand(8, 13), h = rand(8, 15), k = pick([2, 3]), c = rand(6, 9), one = w * h, many = k * c * c;
+  if (Math.abs(one - many) < 6) return pansCompare();
+  const A = `one ${w} × ${h} pan`, B = `${k === 2 ? "two" : "three"} ${c} × ${c} pans`, win = one > many ? A : B;
+  return { text: `Which pan holds more batter (more area): ${A} or ${B}?`, answerType: "choice", choices: [A, B], answer: win, hint: `Find the area of each: length × width. For ${k} pans, multiply by ${k}.`, steps: [`${A}: ${w} × ${h} = ${one} square inches`, `${B}: ${k} × ${c} × ${c} = ${many} square inches`, `${win} holds more`], calc: { areas: [one, many] } };
+}
+function pansPerimeter() {
+  const w = rand(6, 13), h = rand(8, 15), p = 2 * (w + h);
+  if (w === h) return pansPerimeter();
+  if (chance(0.4)) {
+    const a = dec(p * KITCHEN.in_cm);
+    return { text: `A ribbon goes around a ${w} × ${h} inch cake. 1 inch ≈ ${KITCHEN.in_cm} cm.\nAbout how many centimeters of ribbon?`, answerType: "number", allowDot: true, answer: a, wrong: [dec(p), dec(w * h * KITCHEN.in_cm), dec((w + h) * KITCHEN.in_cm)].filter((x) => x !== a), hint: `Perimeter first: add all four sides in inches. Then multiply by ${KITCHEN.in_cm}.`, steps: [`${w} + ${h} + ${w} + ${h} = ${p} inches`, `${p} × ${KITCHEN.in_cm} = ${a} cm`, `Exactly: ${p} × 2.54 = ${(p * 2.54).toFixed(2)} cm`], visual: { kind: "rect", w, h, unit: "in" }, calc: { perim: { w, h, k: KITCHEN.in_cm } } };
+  }
+  return { text: `A ribbon goes around a ${w} × ${h} inch cake.\nHow many inches of ribbon?`, answerType: "number", answer: num(p), wrong: cleanWrong(p, [w * h, w + h, p + 2, w + h + w]), misconceptions: { [w * h]: "areaPerimeter", [w + h]: "halfPerimeter" }, hint: `The ribbon goes all the way around: add all four sides.`, steps: [`${w} + ${h} + ${w} + ${h} = ${p}`], visual: { kind: "rect", w, h, unit: "in" }, calc: { perim: { w, h, k: 1 } }, story: (t) => `${t.hero} ties a ribbon around a ${w} × ${h} inch cake. How many inches of ribbon?` };
+}
+// Level 4 (round vs square, with pi about 3) waits until the pi / Nature's Numbers work is in use; not in the skill's levels yet.
+export function pansRound() {
+  const sq = pick([6, 7, 8]), d = sq + 1, area = 3 * (d / 2) * (d / 2), exact = Math.PI * (d / 2) * (d / 2), sqa = sq * sq;
+  const A = `a ${sq}-inch square pan`, B = `a ${d}-inch round pan`, win = sqa > area ? A : B;
+  return { text: `Which holds more batter: ${A} or ${B}?\n(Use area of a circle ≈ 3 × r × r, where r is half the width.)`, answerType: "choice", choices: [A, B], answer: win, hint: `Square: ${sq} × ${sq}. Round: 3 × r × r with r = ${d}/2.`, steps: [`Square: ${sq} × ${sq} = ${sqa}`, `Round: about 3 × ${d / 2} × ${d / 2} = ${area}`, `Exactly with π: ${exact.toFixed(1)} square inches`], calc: { areas: [sqa, area] } };
+}
+export function pans(level) {
+  if (level === 1) return pansCut();
+  if (level === 2) return pansCompare();
+  return pansPerimeter();
+}
+
+// ── bakeScience: Kitchen Chemistry ──────────────────────────────────────────
+const sci = (text, answer, wrongs, why, hint) => ({ text, answerType: "choice", choices: shuffle([answer, ...wrongs]), answer, hint, steps: [why] });
+const SCI1 = [
+  () => sci("Which ingredient makes gas bubbles so muffins rise?", "baking powder", ["salt", "sugar", "flour"], "Baking powder makes carbon dioxide bubbles when it gets wet and hot, and the bubbles lift the batter.", "Think of the ingredient that fizzes."),
+  () => sci("Why do bakers weigh flour instead of scooping it?", "A scoop can be packed tight or loose", ["Flour is too heavy to scoop", "Scales are faster than cups", "Flour changes color in a cup"], "A cup is space, so a packed cup holds more flour than a fluffy one. Grams are always the same.", "Does a cup always hold the same weight of flour?"),
+  () => sci("Baking soda plus vinegar fizzes. What gas are the bubbles?", "carbon dioxide", ["oxygen", "helium", "steam"], "The acid (vinegar) and the base (baking soda) make carbon dioxide gas.", "It is the same gas we breathe out."),
+];
+const SCI2 = [
+  () => ({ text: "Baking soda needs an acid to fizz.\nSelect ALL the acids.", answerType: "multi", choices: shuffle(["lemon juice", "buttermilk", "vinegar", "water", "flour", "butter"]), answer: ["lemon juice", "buttermilk", "vinegar"], hint: "Acids taste sour.", steps: ["Lemon juice, buttermilk and vinegar are acids. Water, flour and butter are not."] }),
+  () => sci("Mixing muffin batter a LOT makes…", "tough, chewy muffins", ["extra fluffy muffins", "muffins with no taste", "muffins that never brown"], "Mixing builds gluten, a stretchy net. Lots of mixing makes tough, chewy muffins.", "What does mixing do to the gluten net?"),
+  () => sci("Baking soda tastes…", "bitter and soapy", ["sweet and sticky", "sour like lemon", "salty like the sea"], "Baking soda is a base, and bases taste bitter and soapy. That is why bakers measure it carefully.", "Bases are the opposite of acids."),
+];
+function sciYeast() {
+  const f = pick([90, 100, 110, 120, 130, 150, 160, 170, 180]), safe = f < 140;
+  return { ...sci(`Yeast stops working above about 140 °F (60 °C).\nThe water is ${f} °F. Is it safe for yeast?`, safe ? "yes" : "no", [safe ? "no" : "yes"], `${f} °F is ${safe ? "below" : "above"} about 140 °F, so the yeast ${safe ? "is fine" : "would stop working"}.`, "Compare the water with 140 °F."), visual: { kind: "thermo", f }, calc: { yeast: { f, safe } } };
+}
+const SCI3 = [
+  sciYeast,
+  () => sci("While a cookie still has water inside, its middle stays at or below about…", "212 °F (100 °C)", ["350 °F (180 °C)", "450 °F (230 °C)", "100 °F (38 °C)"], "Water turns to steam at about 212 °F, so wet dough cannot get hotter than that inside.", "Where does water boil?"),
+  () => sci("Browning flavors (the Maillard reaction) happen fast at about…", "280–330 °F", ["100–140 °F", "32 °F", "500+ °F"], "Proteins and sugars make golden-brown flavors fastest at about 280 to 330 °F (140 to 165 °C).", "It is hotter than boiling water but not burning."),
+];
+export function bakeScience(level) {
+  return pick(level === 1 ? SCI1 : level === 2 ? SCI2 : SCI3)();
+}
+
 export const BAKE_SKILLS = [
   { id: "measure", name: "Kitchen Measuring", emoji: "🥄", maxLevel: 5, gen: measure, bake: true, links: [9, 12, 13] },
   { id: "convert", name: "Metric ↔ US Kitchen", emoji: "🌍", maxLevel: 4, gen: convert, bake: true, links: [12, 13] },
   { id: "scale", name: "Recipe Scaling", emoji: "⚖️", maxLevel: 5, gen: scale, bake: true, links: [5, 10, 12] },
   { id: "ratio", name: "Baker's Ratios", emoji: "🍞", maxLevel: 4, gen: ratio, bake: true, links: [6] },
+  { id: "bakeTime", name: "Oven & Timer", emoji: "⏲️", maxLevel: 4, gen: bakeTime, bake: true, links: [13] },
+  { id: "bakeShop", name: "Bake Sale Business", emoji: "💰", maxLevel: 4, gen: bakeShop, bake: true, links: [12] },
+  { id: "pans", name: "Pan Puzzles", emoji: "🍫", maxLevel: 3, gen: pans, bake: true, links: [13] },
+  { id: "bakeScience", name: "Kitchen Chemistry", emoji: "🧪", maxLevel: 3, gen: bakeScience, bake: true, links: [] },
 ];

@@ -105,6 +105,17 @@ function derive(it) {
   if (c.temp === "cToF") return cToF(c.from);
   if (c.temp === "fToC") return fToC(c.from);
   if (c.dial) return OVEN.map(([f]) => f).sort((a, b) => Math.abs(a - cToF(c.dial.c)) - Math.abs(b - cToF(c.dial.c)))[0];
+  if (c.endTime) return ((c.endTime.h % 12) * 60 + c.endTime.m + c.endTime.add) % 720;
+  if (c.minutes) return c.minutes;
+  if (c.elapsed) return c.elapsed.to - c.elapsed.from;
+  if (c.backward) return c.backward.ready - c.backward.total;
+  if (c.warm) return (c.warm.target - c.warm.start) / c.warm.rate;
+  if (c.profit) return c.profit.n * c.profit.price - c.profit.cost;
+  if (c.buy) return c.buy[0][1] / c.buy[0][0] < c.buy[1][1] / c.buy[1][0] ? 0 : 1;
+  if (c.cut) return (c.cut.w / c.cut.s) * (c.cut.h / c.cut.s);
+  if (c.areas) return c.areas[0] > c.areas[1] ? 0 : 1;
+  if (c.perim) return 2 * (c.perim.w + c.perim.h) * c.perim.k;
+  if (c.yeast) return c.yeast.f < 140 ? "yes" : "no";
   if (c.mul) return c.mul.reduce((x, y) => x * y, 1);
   if (c.ratio123) return c.ratio123.flour / 3; // one part
   if (c.wetter) return c.wetter[0] > c.wetter[1] ? 0 : 1;
@@ -124,10 +135,16 @@ function given(it) {
   if (it.calc?.weigh) { const m = it.text.match(/more: (.*) or (.*)\?$/); return a === m[1] ? 0 : a === m[2] ? 1 : -1; }
   if (it.calc?.ratio123) { const r = it.calc.ratio123; assert.ok(r.flour === 3 * r.sugar && r.butter === 2 * r.sugar); return Number(it.answer[it.answer.length - 1]); }
   if (it.calc?.wetter) return it.answer === "Dough A" ? 0 : 1;
+  if (it.calc?.endTime) return ((Number(a[0]) % 12) * 60 + Number(a[1])) % 720;
+  if (it.calc?.backward) return (Number(a[0]) % 12) * 60 + Number(a[1]);
+  if (it.calc?.buy) { const m = it.text.match(/or (\d+) lb for/); return a.startsWith(`${m[1]} lb`) ? 1 : 0; }
+  if (it.calc?.areas) return a.startsWith("one") ? 0 : a.includes("pans") && it.calc.areas[1] > it.calc.areas[0] ? 1 : 0;
+  if (it.calc?.yeast) return a;
   if (it.calc?.dial) return parseInt(a, 10);
   if (it.answerType === "choice") return a;
   if (it.answerType === "blanks") {
     if (out?.frac) return Number(a[0]) / out.frac;
+    if (out?.hm) return Number(a[0]) * 60 + Number(a[1]);
     if (out?.mixed) return Number(a[0]) + Number(a[1]) / out.mixed;
     if (it.calc?.batches) { assert.equal(Number(a[0]) + Number(a[1]) / 2, it.calc.batches, "batches blanks"); return Number(a[2]); }
     if (out?.units) return Number(a[0]) * convertWithin(1, out.units[0], out.units[1]) + Number(a[1]);
@@ -154,7 +171,12 @@ for (const sk of BAKE_SKILLS) {
     if (it.answerType === "number") assert.ok(/^\d+$/.test(it.answer) || (it.allowDot && /^\d*\.\d+$/.test(it.answer)), `answer shape ${key}`);
     // 6. Re-derive the answer from units.js.
     const want = derive(it);
-    if (want !== null) assert.ok(Math.abs(want - given(it)) < 1e-9, `${key}: answer ${JSON.stringify(it.answer)} but units.js says ${want}`);
+    if (typeof want === "string") assert.equal(given(it), want, key);
+    else if (want !== null) assert.ok(Math.abs(want - given(it)) < 1e-9, `${key}: answer ${JSON.stringify(it.answer)} but units.js says ${want}`);
+    // Times never show minutes of 60 or more; money has at most 2 decimals; dollar amounts are real prices.
+    for (const m of (it.text + (it.steps || []).join(" ")).matchAll(/\b\d{1,2}:(\d\d)\b/g)) assert.ok(Number(m[1]) < 60, `minutes >= 60 in ${key}`);
+    if (it.answerType === "number" && sk.id === "bakeShop") assert.ok(!/\.\d{3,}/.test(it.answer), `money answer ${it.answer} in ${key}`);
+    for (const m of it.text.matchAll(/\$(\d+\.\d+)/g)) assert.ok(m[1].split(".")[1].length <= 2, `money text ${m[0]} in ${key}`);
     // 4. The "about" rule: between systems, say "about" or "≈", except exact formulas.
     const crosses = US_WORDS.test(it.text) && METRIC_WORDS.test(it.text);
     if ((sk.id === "convert" || crosses) && !it.exact) assert.ok(/about|≈/.test(it.text), `missing "about": ${key}`);

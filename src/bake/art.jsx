@@ -127,3 +127,56 @@ export function Parts({ a = 1, b = 1, c, nameA = "A", nameB = "B", nameC = "C" }
     </svg>
   );
 }
+
+// A timeline: blocks of minutes (rise, bake, cool) from a start time to a ready time.
+export function Timeline({ blocks = [], start = "?", ready = "?" }) {
+  const total = blocks.reduce((n, b) => n + b.min, 0) || 1, W = 280;
+  let x = 10;
+  const cols = ["#ffe082", "#ffab91", "#90caf9", "#c5e1a5"];
+  return (
+    <svg viewBox="0 0 300 100" className="visual" style={{ maxHeight: 130 }} role="img" aria-label={`A timeline from ${start} to ${ready}: ${blocks.map((b) => `${b.label || "time"} ${b.min} minutes`).join(", ")}`}>
+      {blocks.map((b, i) => {
+        const w = (b.min / total) * W, x0 = x; x += w;
+        return (
+          <g key={i}>
+            <rect x={x0} y="30" width={w} height="32" fill={cols[i % cols.length]} stroke={INK} strokeWidth="2" />
+            <text x={x0 + w / 2} y="50" textAnchor="middle" fontSize="11" fontWeight="700" fill={INK}>{b.label}</text>
+            <text x={x0 + w / 2} y="78" textAnchor="middle" fontSize="11" fill={INK}>{b.min} min</text>
+          </g>
+        );
+      })}
+      <text x="10" y="20" fontSize="13" fontWeight="800" fill={ACCENT}>start {start}</text>
+      <text x="290" y="20" textAnchor="end" fontSize="13" fontWeight="800" fill={ACCENT}>ready {ready}</text>
+    </svg>
+  );
+}
+
+// A price tag (or two).
+export function Tag({ price = "", label = "" }) {
+  return (
+    <svg viewBox="0 0 260 80" className="visual" style={{ maxHeight: 100 }} role="img" aria-label={`Price tags: ${price}${label ? `, ${label}` : ""}`}>
+      <path d="M8 40 L28 12 L120 12 L120 68 L28 68 Z" fill={CREAM} stroke={INK} strokeWidth="3" />
+      <circle cx="30" cy="40" r="5" fill="#fff" stroke={INK} strokeWidth="2" />
+      <text x="74" y="46" textAnchor="middle" fontSize="16" fontWeight="800" fill={ACCENT}>{price}</text>
+      {label && <g><path d="M138 40 L158 12 L250 12 L250 68 L158 68 Z" fill={CREAM} stroke={INK} strokeWidth="3" /><text x="204" y="46" textAnchor="middle" fontSize="14" fontWeight="800" fill={ACCENT}>{label}</text></g>}
+    </svg>
+  );
+}
+
+// A thermometer for yeast: the happy zone (about 75 to 95 °F), the 140 °F line, boiling water at 212 °F.
+export function Thermo({ f = 100 }) {
+  const y = (t) => 190 - ((Math.max(32, Math.min(220, t)) - 32) / 188) * 170;
+  return (
+    <svg viewBox="0 0 220 200" className="visual" style={{ maxHeight: 220 }} role="img" aria-label={`A thermometer showing ${f} degrees Fahrenheit, with the yeast-happy zone and the 140 degree line`}>
+      <rect x="40" y="10" width="26" height="184" rx="13" fill="#fff" stroke={INK} strokeWidth="3" />
+      <rect x="46" y={y(f)} width="14" height={190 - y(f)} fill="#ef5350" />
+      <rect x="68" y={y(95)} width="8" height={y(75) - y(95)} fill="#81c784" />
+      <text x="82" y={y(85) + 4} fontSize="11" fill={INK}>yeast is happy (about 75–95 °F)</text>
+      <line x1="30" y1={y(140)} x2="76" y2={y(140)} stroke={ACCENT} strokeWidth="3" />
+      <text x="82" y={y(140) + 4} fontSize="11" fontWeight="700" fill={ACCENT}>about 140 °F: yeast stops</text>
+      <line x1="30" y1={y(212)} x2="76" y2={y(212)} stroke={INK} strokeWidth="2" />
+      <text x="82" y={y(212) + 4} fontSize="11" fill={INK}>212 °F: water boils</text>
+      <text x="82" y={y(f) - 6} fontSize="12" fontWeight="800" fill="#c62828">{f} °F</text>
+    </svg>
+  );
+}

@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { fmt } from "../engine/util.js";
 import { Pie, Tray, PEOPLE } from "../class/food.jsx";
-import { Cup, Spoons, KScale, OvenDial, Recipe, Parts } from "../bake/art.jsx";
+import { Cup, Spoons, KScale, OvenDial, Recipe, Parts, Timeline, Tag, Thermo } from "../bake/art.jsx";
 
 // ── On-screen keypad (no device keyboard, no autocorrect) ───────────────────
 export function Keypad({ onKey, allowR, allowDot }) {
@@ -184,6 +184,9 @@ export function Visual({ v }) {
   if (v.kind === "ovenDial") return <OvenDial {...v} />;
   if (v.kind === "recipe") return <Recipe {...v} />;
   if (v.kind === "parts") return <Parts {...v} />;
+  if (v.kind === "timeline") return <Timeline {...v} />;
+  if (v.kind === "tag") return <Tag {...v} />;
+  if (v.kind === "thermo") return <Thermo {...v} />;
   return null;
 }
 // A grid of squares cut into coloured blocks at the split columns (12 = 10 + 2).
