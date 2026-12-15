@@ -120,7 +120,7 @@ for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
   const it = sprintItem(12, 7, W);
   assert.equal(it.text, "12 × 7 = ?"); assert.equal(it.answer, "84"); assert.equal(it.level, 4);
   assert.deepEqual(it.visual, { kind: "areaSplit", rows: 7, cols: 12, splits: [10] });
-  for (const k of ["workout", ...STATIONS.map((s) => s.id)]) for (const station of workoutPlan(k)) {
+  for (const k of ["workout", "bake", ...STATIONS.map((s) => s.id)]) for (const station of workoutPlan(k)) {
     const r = gymItem(st, station, W, []);
     assert.ok(isCorrect(r, good(r)), `${station} rep checks`);
   }
@@ -176,4 +176,33 @@ for (let a = 2; a <= 12; a++) for (let b = 2; b <= 12; b++) {
   assert.ok(s.steps.at(-1).endsWith(String(a * b)), `${a}×${b}: ${s.steps.at(-1)}`);
   for (const step of s.steps) for (const m of step.matchAll(/(\d+) ([×+−]) (\d+) = (\d+)/g)) assert.equal({ "×": m[1] * m[3], "+": +m[1] + +m[3], "−": m[1] - m[3] }[m[2]], +m[4], step);
 }
+// 8. Baker's stations: Measure Up and Scale It, the Baker's workout, and the default workout staying put.
+{
+  const st = freshState();
+  for (const id of ["measure", "scaleit"]) {
+    assert.ok(STATIONS.some((s) => s.id === id), `${id} station`);
+    for (let i = 0; i < 200; i++) { const r = gymItem(st, id, W, []); assert.ok(isCorrect(r, good(r)) && r.station === id && r.approach === "gym", `${id} rep`); }
+  }
+  const plan = workoutPlan("bake");
+  assert.equal(plan.length, 14);
+  assert.ok(plan.includes("convert") && plan.includes("ratio"));
+  for (const station of plan) { const r = gymItem(st, station, W, []); assert.ok(isCorrect(r, good(r)), `bake plan ${station}`); }
+  assert.equal(gymItem(st, "convert", W, []).skill, "convert");
+  assert.equal(gymItem(st, "ratio", W, []).skill, "ratio");
+  const base = workoutPlan("workout");
+  assert.deepEqual(workoutPlan("workout", st), base, "default workout unchanged by default");
+  assert.equal(base.length, 20);
+  st.bake.inWorkout = true;
+  const withBake = workoutPlan("workout", st);
+  assert.equal(withBake.length, 20);
+  assert.equal(withBake.filter((x) => x === "sprint").length, base.filter((x) => x === "sprint").length - 2);
+  assert.ok(withBake.includes("measure") && withBake.includes("scaleit"));
+  // A miss on a baker rep comes back as a gym second chance.
+  const it = gymItem(st, "measure", W, []);
+  const ev = recordGym(st, it, { correct: false, help: [], ms: 3000, given: "0" });
+  assert.ok(ev.mistake?.status === "open");
+  st.counter += 10;
+  assert.ok(gymDue(st).some((m) => m.skill === "measure"), "a baker miss is a gym second chance");
+}
+
 console.log("strategy hints checked");

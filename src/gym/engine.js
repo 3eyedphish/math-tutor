@@ -13,15 +13,27 @@ export const STATIONS = [
   { id: "double", title: "Double & Halve", emoji: "✌️", skill: "doubling", blurb: "Doubles, halves and doubling chains." },
   { id: "shapes", title: "Shape Lab", emoji: "🟦", skill: "shapes", blurb: "Arrays, stretching and scaling shapes." },
   { id: "families", title: "Fact Families", emoji: "🏠", skill: "families", blurb: "× and ÷ houses, and division the class way." },
+  { id: "measure", title: "Measure Up", emoji: "🥄", skill: "measure", blurb: "Spoons, cups, ounces and grams: kitchen conversion facts." },
+  { id: "scaleit", title: "Scale It", emoji: "⚖️", skill: "scale", blurb: "Double, halve and grow recipes, fractions included." },
 ];
+// Baker's workout: kitchen facts and recipe scaling, with a little metric and ratios mixed in.
+// "convert" and "ratio" are skill reps, not stations of their own.
+const GYM_EXTRA = { convert: "convert", ratio: "ratio" };
+const BAKE_PLAN = ["measure", "measure", "scaleit", "measure", "scaleit", "convert", "measure", "scaleit", "ratio", "measure", "scaleit", "convert", "scaleit", "measure"];
 export const STATION = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 export const GYM_SKILL_IDS = ["facts", ...STATIONS.slice(1).map((s) => s.skill)];
 export const STATION_OF_SKILL = Object.fromEntries(STATIONS.map((s) => [s.skill, s.id]));
 
 // Today's workout: warm up on facts she knows, then sprints with the other stations in between.
 const WORKOUT = ["warm", "warm", "sprint", "links", "sprint", "families", "sprint", "double", "sprint", "shapes", "sprint", "families", "sprint", "links", "sprint", "double", "sprint", "shapes", "sprint", "families"];
-export function workoutPlan(kind) {
-  if (kind === "workout") return [...WORKOUT];
+// A grown-up can add Measure Up and Scale It to today's workout (st.bake.inWorkout): they replace the last two sprints.
+export function workoutPlan(kind, st) {
+  if (kind === "workout") {
+    const plan = [...WORKOUT];
+    if (st?.bake?.inWorkout) { plan[16] = "measure"; plan[18] = "scaleit"; }
+    return plan;
+  }
+  if (kind === "bake") return [...BAKE_PLAN];
   return Array(12).fill(kind);
 }
 
@@ -104,7 +116,7 @@ export function gymItem(st, station, theme, recentKeys = []) {
     const [a, b] = pickSprintFact(st, recentKeys, station === "warm");
     return sprintItem(a, b, theme);
   }
-  const skill = STATION[station].skill;
+  const skill = GYM_EXTRA[station] || STATION[station].skill;
   for (let i = 0; i < 20; i++) {
     const it = makeItem(skill, st.skills[skill].level, theme, { pickFact: makePickFact(st) });
     if (it.answerType !== "parts") return { ...it, approach: "gym", station };
