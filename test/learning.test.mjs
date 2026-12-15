@@ -111,7 +111,7 @@ expect(classifyError({ answerType: "number", answer: "352" }, "253") === "digitO
   expect(r.facts && r.area && r.placevalue && r.add && r.multiply && r.mult2 && !r.divide1 && !r.decimals, "inventory through 4 covers review + units 1-4 only");
   st.study.through = 16;
   expect(studyRanges(st).geometry && studyRanges(st).decimals, "end-of-year inventory covers all topics");
-  expect(unitLessons("inv", 16).length === UNITS.reduce((n, u) => n + u.lessons.length, 0) + 5, "inventory lesson count");
+  expect(unitLessons("inv", 16).length === UNITS.reduce((n, u) => n + u.lessons.filter((l) => !l.bake).length, 0) + 5, "inventory lesson count");
 }
 // 8. Decimal answers.
 {
