@@ -1,6 +1,6 @@
 // Classroom board: decks cover the chosen facts, answers are right, tricks add up.
 import assert from "node:assert/strict";
-import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES, multipliers, factFamily, missingFactorSteps, share, decimalOf, fractionOf, simplify, storyProblem, STORY_KINDS, fibonacci, goldenSteps, PHI, GOLDEN_ANGLE, DECIMAL_FRACTIONS, fibSquares, seeds } from "../src/class/engine.js";
+import { buildDeck, makeCard, makeRng, nextCard, trick, cleanSettings, factsFor, newRace, racePull, raceTimeUp, typeKey, lastDigitPath, circleCorners, nineFingers, factsLeft, uniqueFacts, oddLayers, elevenTwoDigit, ALL_TABLES, multipliers, factFamily, missingFactorSteps, share, decimalOf, fractionOf, simplify, storyProblem, STORY_KINDS, fibonacci, goldenSteps, PHI, GOLDEN_ANGLE, DECIMAL_FRACTIONS, fibSquares, seeds, CIRCLES, circleSteps, ARCHIMEDES_SIDES, polygonPi, growth, GROWTH_PIECES, sqrtCheck, longDivision, CONSTANTS } from "../src/class/engine.js";
 
 const rng = makeRng(42);
 // 1. Every card's answer matches its question.
@@ -121,4 +121,31 @@ for (let i = 1; i < 12; i++) assert.deepEqual(fs12.arcs[i].from, fs12.arcs[i - 1
 for (const [i, a] of fs12.arcs.entries()) { const s = fs12.squares[i].s; assert.equal(Math.hypot(a.from[0] - a.c[0], a.from[1] - a.c[1]), s); assert.equal(Math.hypot(a.to[0] - a.c[0], a.to[1] - a.c[1]), s); }
 assert.deepEqual([fs12.box.w, fs12.box.h].sort((a, b) => a - b), [144, 233], "a 144 by 233 golden-ish rectangle");
 assert.equal(seeds(50, 137.5).length, 50);
+// 10. Famous never-ending numbers.
+for (const c of CIRCLES) {
+  const r = c.c / c.d, st = circleSteps(c.d, c.c);
+  assert.ok(r > 3.12 && r < 3.16, `${c.name}: round ÷ across is about π`);
+  assert.equal(st.three + st.left, c.c, "3 diameters + leftover = the way round");
+  assert.ok(st.left > 0 && st.left < c.d / 5, "the leftover is a little bit");
+}
+assert.equal(CIRCLES.find((c) => c.id === "cookie").c, 22, "the 22/7 cookie");
+let lo = 0, hi = 9;
+for (const n of ARCHIMEDES_SIDES) { const p = polygonPi(n); assert.ok(p.inside < Math.PI && Math.PI < p.outside, "π is squeezed"); assert.ok(p.inside > lo && p.outside < hi, "more sides squeeze tighter"); lo = p.inside; hi = p.outside; }
+assert.ok(Math.abs(polygonPi(6).inside - 3) < 1e-9, "a hexagon goes round 3 diameters");
+assert.ok(Math.abs(polygonPi(4).outside - 4) < 1e-9, "a square around goes round 4 diameters");
+assert.ok(lo > 3 + 10 / 71 && hi < 3 + 1 / 7, "Archimedes' 96 sides: 3 10/71 < π < 3 1/7");
+assert.equal(growth(1).total, 2); assert.equal(growth(2).total, 2.25);
+assert.deepEqual(growth(2).steps, [1, 1.5, 2.25], "the half-year walk: 1 → 1.50 → 2.25");
+let prev = 0;
+for (const [n] of GROWTH_PIECES) { const t = growth(n).total; assert.ok(t > prev && t < Math.E, "more pieces, more money, never past e"); prev = t; }
+assert.equal(prev.toFixed(2), "2.72");
+assert.equal(sqrtCheck(1.4).verdict, "small"); assert.equal(sqrtCheck(1.5).verdict, "big"); assert.equal(sqrtCheck(1.415).verdict, "big"); assert.equal(sqrtCheck(1.414).verdict, "small");
+assert.equal(longDivision(1, 4).digits, "25"); assert.equal(longDivision(1, 4).repeatFrom, -1, "1/4 stops");
+assert.equal(longDivision(1, 3, 6).digits, "333333"); assert.equal(longDivision(1, 3).repeatFrom, 0);
+assert.equal(longDivision(1, 7, 12).digits, "142857142857");
+for (const k of [2, 3, 4, 5, 6]) { const d = longDivision(k, 7, 6).digits; assert.ok("142857142857".includes(d), `${k}/7 uses the same circle of digits`); }
+assert.equal(142857 * 2, 285714); assert.equal(142857 * 7, 999999);
+for (const k of [1, 2, 3, 7, 8, 9, 11]) for (const s of longDivision(1, k, 8).steps) assert.equal(s.digit * k + s.rem, s.bring, "each long-division step checks");
+for (const c of CONSTANTS) assert.ok(Math.abs(Number(c.digits.slice(0, 17)) - c.value) < 1e-14, `${c.name} digits match`);
+assert.ok(CONSTANTS.every((c, i) => i === 0 || CONSTANTS[i - 1].value < c.value), "listed smallest to largest");
 console.log("class: ok");

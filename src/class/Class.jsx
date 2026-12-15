@@ -23,7 +23,7 @@ export const ACTIVITIES = [
   { id: "explore", emoji: "🔷", title: "See It", blurb: "Arrays you can turn, split and square." },
   { id: "grid", emoji: "🔢", title: "Times Grid", blurb: "Symmetry, squares, and how few facts there really are." },
   { id: "share", emoji: "🍕", title: "Share & Fractions", blurb: "Fact families, sharing pizza, cake and pie, fractions and decimals." },
-  { id: "nature", emoji: "🌻", title: "Nature's Numbers", blurb: "Fibonacci, the golden ratio, and sunflower spirals." },
+  { id: "nature", emoji: "🌻", title: "Nature's Numbers", blurb: "Fibonacci, the golden ratio, sunflowers, π, e and √2." },
 ];
 
 export default function Class() {

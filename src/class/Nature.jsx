@@ -1,30 +1,42 @@
-// Nature's Numbers: the Fibonacci numbers, the golden ratio, and sunflower spirals.
+// Nature's Numbers: the Fibonacci numbers, the golden ratio, sunflower spirals,
+// and the famous never-ending numbers (π, e, √2) in Constants.jsx.
 // A gentle first look, built on adding and dividing, with blanks for the class to fill in.
 import { useEffect, useState } from "react";
 import { fibonacci, goldenSteps, fibSquares, seeds, PHI, GOLDEN_ANGLE } from "./engine.js";
 import { Blank, Walk, Why, Ask, Reveal, Frac } from "./fill.jsx";
 import { Stepper } from "./Tricks.jsx";
+import { PiRoll, PiSqueeze, EGrow, RootTwo, Repeating, FamousLine } from "./Constants.jsx";
 
 export const NATURE = [
   { id: "fib", emoji: "🐚", title: "The Fibonacci spiral", line: "1, 1, 2, 3, 5, 8… add the two before. Squares make a spiral." },
   { id: "golden", emoji: "📏", title: "The golden ratio", line: "Divide each one by the one before: 1.6, 1.625, 1.615… → 1.618" },
   { id: "sunflower", emoji: "🌻", title: "Sunflower seeds", line: "Turn 137.5° for each new seed and the spirals appear." },
   { id: "count", emoji: "🌼", title: "Count nature's spirals", line: "Petals, pinecones, pineapples: Fibonacci numbers show up." },
+  { id: "pi", emoji: "🥫", title: "π: around a circle", line: "Roll out a circle. It's 3 diameters and a bit: 3.14…", group: "never" },
+  { id: "archimedes", emoji: "⬡", title: "π: Archimedes' squeeze", line: "Shapes inside and outside trap π between 3 and 4, then closer.", group: "never" },
+  { id: "e", emoji: "🐷", title: "e: the growing piggy bank", line: "Growth that grows too: $1 becomes $2.25, $2.61… $2.718", group: "never" },
+  { id: "root2", emoji: "📄", title: "√2: the square's diagonal", line: "What times itself makes 2? Squares, guesses and paper.", group: "never" },
+  { id: "repeat", emoji: "🔁", title: "Decimals that repeat", line: "1/3 = 0.333…, 1/7's digit circle, and why 0.999… = 1.", group: "never" },
+  { id: "line", emoji: "📍", title: "The famous numbers line", line: "Put √2, φ, e and π in order on a number line.", group: "never" },
 ];
+const GROUPS = [[undefined, "🌻 Spirals and the golden ratio"], ["never", "♾️ Famous numbers that never end"]];
 
 export default function Nature() {
   const [open, setOpen] = useState(null);
-  if (!open) return (
-    <div className="cb-trick-grid">
-      {NATURE.map((t) => (
-        <button key={t.id} className="cb-trick-card" onClick={() => setOpen(t.id)}>
-          <span className="cb-tile-emoji">{t.emoji}</span>
-          <span className="cb-tile-title">{t.title}</span>
-          <span className="cb-tile-blurb">{t.line}</span>
-        </button>
-      ))}
+  if (!open) return GROUPS.map(([g, label]) => (
+    <div key={label}>
+      <div className="cb-label cb-group-label">{label}</div>
+      <div className="cb-trick-grid">
+        {NATURE.filter((t) => t.group === g).map((t) => (
+          <button key={t.id} className="cb-trick-card" onClick={() => setOpen(t.id)}>
+            <span className="cb-tile-emoji">{t.emoji}</span>
+            <span className="cb-tile-title">{t.title}</span>
+            <span className="cb-tile-blurb">{t.line}</span>
+          </button>
+        ))}
+      </div>
     </div>
-  );
+  ));
   const t = NATURE.find((x) => x.id === open);
   const idx = NATURE.indexOf(t);
   return (
@@ -38,6 +50,12 @@ export default function Nature() {
       {open === "golden" && <Golden />}
       {open === "sunflower" && <Sunflower />}
       {open === "count" && <Count />}
+      {open === "pi" && <PiRoll />}
+      {open === "archimedes" && <PiSqueeze />}
+      {open === "e" && <EGrow />}
+      {open === "root2" && <RootTwo />}
+      {open === "repeat" && <Repeating />}
+      {open === "line" && <FamousLine />}
     </div>
   );
 }
