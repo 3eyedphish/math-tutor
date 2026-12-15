@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { fmt } from "../engine/util.js";
+import { Pie, Tray, PEOPLE } from "../class/food.jsx";
 
 // ── On-screen keypad (no device keyboard, no autocorrect) ───────────────────
 export function Keypad({ onKey, allowR, allowDot }) {
@@ -175,6 +176,7 @@ export function Visual({ v }) {
   if (v.kind === "scale") return <Scale {...v} />;
   if (v.kind === "ratio") return <Ratio {...v} />;
   if (v.kind === "house") return <House {...v} />;
+  if (v.kind === "pie" || v.kind === "pies" || v.kind === "tray") return <Food v={v} />;
   return null;
 }
 // A grid of squares cut into coloured blocks at the split columns (12 = 10 + 2).
@@ -231,6 +233,27 @@ function Scale({ w, h, kw = 1, kh = 1, hideBig }) {
   );
 }
 // One group of a repeating pattern: a blue tiles and b gold tiles.
+// Pizza, pie and cake pictures (shared with the classroom board).
+// pie: one food cut into `slices`, `shaded` of them on (or `parts`: [[count, person], ...] tinted
+// by person, the rest faded), with dashed `cut` lines for equivalent fractions.
+// pies: `count` foods cut into `slices`, slice i of every food tinted for person i (fair sharing).
+// tray: rows × cols pieces, with `shadeCols` columns or the first `shadeCells` pieces on.
+const pieColors = (slices, shaded, parts) => {
+  if (!parts) return Array.from({ length: slices }, (_, i) => (i < shaded ? "on" : null));
+  const out = [];
+  for (const [n, who] of parts) for (let i = 0; i < n; i++) out.push(who == null ? "on" : PEOPLE[who]);
+  while (out.length < slices) out.push(null);
+  return out;
+};
+function Food({ v }) {
+  if (v.kind === "tray") return <div className="food-pics food-tray"><Tray rows={v.rows} cols={v.cols} shadeCols={v.shadeCols} shadeCells={v.shadeCells} kind={v.food || "brownie"} labels={v.labels !== false} /></div>;
+  if (v.kind === "pies") {
+    const colors = Array.from({ length: v.slices }, (_, i) => PEOPLE[i % PEOPLE.length]);
+    return <div className="food-pics">{Array.from({ length: v.count }, (_, i) => <Pie key={i} kind={v.food} slices={v.slices} colors={colors} size={170} />)}</div>;
+  }
+  return <div className="food-pics"><Pie kind={v.food} slices={v.slices} colors={pieColors(v.slices, v.shaded, v.parts)} cut={v.cut || 1} size={200} /></div>;
+}
+
 // The fact family house from her class worksheet: the two factors on the roof, the product on top.
 function House({ top, left, right }) {
   const ball = (x, y, v) => (
