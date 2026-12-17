@@ -4,6 +4,7 @@ import { makeItem, SKILL, SKILLS } from "../src/engine/skills.js";
 import { freshState, upgradeState, chooseSkill, dueReview } from "../src/engine/learner.js";
 import { WORLDS } from "../src/engine/themes.js";
 import { boardsValue, checkerCount, standardBoards, minCheckers, regionOf, STRING_PREDS, RULES } from "../src/engine/labskills.js";
+import { LAB_PHOTOS } from "../src/engine/natureskills.js";
 import { STATIONS, labPlan, labItem, labCorrect, emptyResponse, ready, recordLab, labDue, retryItem, finishLab, labState, givenText } from "../src/lab/engine.js";
 import { classifyError } from "../src/engine/mistakes.js";
 
@@ -148,8 +149,15 @@ assert.deepEqual(STATIONS.map((x) => x.skill), ["minicomp", "arrows", "strings",
     if (it.natureKind === "between") { const v = parseFloat(it.text.match(/= ([\d.]+)…/)[1]); assert.deepEqual(it.answer.map(Number), [Math.floor(v), Math.floor(v) + 1]); }
     if (it.natureKind === "which") { const [, lo, hi] = it.text.match(/between (\d+) and (\d+)/).map(Number); const v = parseFloat(it.answer.split("= ")[1]); assert.ok(v > lo && v < hi); }
     if (it.natureKind === "repeat") { const [, n, d, k] = it.text.match(/^(\d+)\/(\d+)[^]*digit number (\d+)/).map(Number); assert.equal(Number(it.answer), Math.floor((n * 10 ** k) / d) % 10); }
+    if (it.natureKind === "photo") { assert.equal(it.visual.kind, "photo"); assert.ok(LAB_PHOTOS.some((p) => p.id === it.visual.id)); if (it.answerType === "choice") assert.ok(it.choices.includes(it.answer)); }
+    if (it.natureKind === "howCount") {
+      if (it.countKind === "divide") { const [, a, b] = it.text.match(/counted (\d+) spirals one way and (\d+)/).map(Number); assert.equal(it.answer, (b / a).toFixed(2)); assert.ok(Math.abs(b / a - (1 + Math.sqrt(5)) / 2) < 0.02); assert.ok(!it.wrong.includes(it.answer)); }
+      if (it.countKind === "offByOne") { const off = +it.text.match(/closest to (\d+)/)[1]; assert.equal(Math.abs(off - Number(it.answer)), 1); assert.ok(FIB.includes(Number(it.answer))); assert.ok(!FIB.includes(off)); }
+      if (it.countKind === "method") assert.ok(it.choices.includes(it.answer));
+      if (it.countKind === "angle") assert.ok(Math.abs(360 * (2 - (1 + Math.sqrt(5)) / 2) - Number(it.answer[1])) < 0.1);
+    }
   }
-  assert.equal(seen.size, 10, [...seen].join());
+  assert.equal(seen.size, 12, [...seen].join());
 }
 
 console.log("lab tests passed");

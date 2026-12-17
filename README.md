@@ -108,6 +108,8 @@ A separate page for a classroom touch smartboard, built for Stella's teacher to 
 - **🔢 Times Grid**: tap a product to light its rectangle and outline its turn-around twin, fold on the squares diagonal, hide answers, and cross off known tables to count the facts left (91 unique facts; 28 once 0, 1, 2, 5, 10, 11 are known).
 - **⚙️ Facts** (teacher controls): any mix of tables 0–12 or presets, question type (×, missing factor, ÷, mixed), order, think time, round length, and whether to show the trick and picture.
 
+**Layout check.** Lessons use two panes (picture | words). On wide screens the picture stays in view in its own column; at 1000px wide or less (iPad portrait, split view) they stack and nothing is pinned. After changing the board, run `npm run build && node tools/check-board-layout.mjs` (needs Chrome + Playwright): it opens every lesson at 7 screen sizes, scrolls through, and fails if a picture covers words or a tap on a button or blank would land on something else.
+
 **Letting the teacher in without a login.** Access protects the whole hostname, so add a second Access application for just this path: Zero Trust → Access → Applications → Add → Self-hosted, domain `mathtutor.friedmann.vip`, path `class`, one policy with Action **Bypass**, Include **Everyone**. The more specific path wins, so `/class/` opens for anyone while the family app and `/api` stay behind the email code. The page is one self-contained file, so if a school web filter blocks the domain, the same `dist/class/index.html` also runs opened straight from a USB stick or a school drive.
 
 ## Grown-ups screen

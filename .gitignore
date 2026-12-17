@@ -20,3 +20,5 @@ desktop.ini
 
 # Python
 __pycache__/
+src/class/photos/inbox/*
+!src/class/photos/inbox/README.md

@@ -292,10 +292,20 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cb-frac .cb-blank { min-height: 1.15em; font-size: 0.75em; margin: 0.1em 0; }
 .cb-pic-short .cv { max-height: 46vh; width: auto; max-width: 100%; }
 .cv-food { max-width: 100%; height: auto; }
-.cb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; width: 100%; }
-@media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } }
-.cb-lesson-body.cb-two { align-items: start; }
-.cb-lesson-body.cb-two > :first-child, .cb-two > .cb-pic:first-child { position: sticky; top: 0.5rem; }
+/* Two panes: picture | words. Each pane has its own column, so nothing can sit on top of the text.
+   Wide screens: the picture stays in view (sticky) inside its own column while the words scroll.
+   Narrow screens (≤ 1000px, iPad portrait, split view): one column, picture first, nothing sticky. */
+.cb-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; width: 100%; }
+.cb-lesson-body.cb-two { align-items: start; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.cb-two > * { min-width: 0; }
+@media (min-width: 1001px) {
+  .cb-two > :first-child { position: sticky; top: 0.5rem; max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); overflow: auto; }
+}
+@media (max-width: 1000px) {
+  .cb-two, .cb-lesson-body.cb-two { grid-template-columns: minmax(0, 1fr); }
+  .cb-two > * { position: static !important; }
+  .cb-two .cv, .cb-pic .cv, .cv-sun, .cv-fib { max-height: 52vh; }
+}
 .cb-frac-big { font-size: 1.25em; }
 .cb-eq-big .cb-frac-big { font-size: 1em; }
 .cb-pic .cb-food-row .cv, .cb-food-row .cv { width: auto; max-width: 100%; }
@@ -326,3 +336,20 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cb-count-photo { width: 100%; max-width: 220px; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; margin: 0 auto 6px; user-select: none; }
 .cb-credit { display: block; font-size: 11px; opacity: 0.6; margin-top: 4px; }
 .cb-count-grid:has(.cb-count-photo) { width: 100%; align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+
+/* How to count spirals + nature photo cards */
+.cb-steps-bar { list-style: none; padding: 0; margin: 0 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cb-steps-bar .cb-chip { min-height: 2.3rem; font-size: 0.95rem; padding: 0.3em 0.8em; }
+.cb-chip.done { background: #dcfce7; }
+.cb-say { font-size: 1.25rem; line-height: 1.5; margin: 0.4rem 0; }
+.cb-pulse { animation: cb-pulse 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes cb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+.cb-photo-wrap { position: relative; width: 100%; }
+.cb-photo-whole { aspect-ratio: auto; object-fit: contain; max-height: 260px; width: auto; max-width: 100%; }
+.cb-photo-tag { position: absolute; left: 8px; top: 8px; background: #111827cc; color: #fff; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.cb-photo-ask { text-align: left; font-size: 1rem; line-height: 1.4; }
+.cb-squeeze-pics { flex-direction: column; align-items: center; gap: 0.6rem; }
+.cb-squeeze-pics .cv-poly { max-height: 44vh; }
+.cb-zoom { margin: 0; width: 100%; max-width: 560px; text-align: center; }
+.cb-zoom .cv-zoom { width: 100%; max-height: 26vh; background: #fff; border: 3px solid #111827; border-radius: 12px; }
+.cb-zoom figcaption { font-size: 1.05rem; font-weight: 700; margin-top: 0.3rem; }
