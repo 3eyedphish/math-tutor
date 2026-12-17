@@ -8,7 +8,7 @@ const A = "var(--ca)", B = "var(--cb)", C = "var(--cc)";
 // onPick(col) reports the column boundary nearest a tap (for splitting); rowTotals skip-counts down the side.
 export function FactArray({ rows, cols, split, square, labels = true, unit = 40, dots = false, className = "", onPick, rowTotals }) {
   if (!rows || !cols) return null;
-  const s = unit, W = cols * s, H = rows * s, pad = labels ? 46 : 6, right = rowTotals ? 3 * s + 20 : 8;
+  const s = unit, W = cols * s, H = rows * s, pad = labels ? 64 : 6, right = rowTotals ? 3 * s + 20 : 8;
   const pick = (e) => {
     if (!onPick) return;
     const svg = e.currentTarget, m = svg.getScreenCTM();
@@ -45,7 +45,7 @@ export function CircleStar({ n, upTo = 10, size = 520 }) {
   const d = path.map((dg, i) => `${i ? "L" : "M"} ${pt(dg).join(" ")}`).join(" ");
   const cur = path[path.length - 1];
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="cv cv-circle" role="img" aria-label={`Last digits of the ${n} times table around a circle`}>
+    <svg viewBox={`-16 -16 ${size + 32} ${size + 32}`} className="cv cv-circle" role="img" aria-label={`Last digits of the ${n} times table around a circle`}>
       <circle cx={cx} cy={cy} r={R} className="cs-ring" />
       {path.length > 1 && <path d={d} className="cs-path" />}
       {Array.from({ length: 10 }, (_, dg) => {

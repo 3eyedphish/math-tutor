@@ -2,6 +2,7 @@
 // e (money that grows on its growth), √2 (the square's diagonal), repeating decimals (and why
 // 0.999… = 1), and a number line that puts them all in order. Same style as the rest of the board:
 // plain words, a step at a time, blanks the teacher fills in from what the class says.
+import { CircleThing, CircleIcon } from "./circles.jsx";
 import { useEffect, useState } from "react";
 import { CIRCLES, circleSteps, ARCHIMEDES_SIDES, polygonPi, growth, GROWTH_PIECES, sqrtCheck, longDivision, CONSTANTS } from "./engine.js";
 import { Blank, Walk, Why, Ask, Reveal, Frac } from "./fill.jsx";
@@ -24,7 +25,7 @@ export function PiRoll() {
   }, [play, t]);
   const pick = (c) => { setId(c); setT(0); setRods(false); setPlay(false); if (!seen.includes(c)) setSeen([...seen, c]); };
   const o = CIRCLES.find((c) => c.id === id), st = circleSteps(o.d, o.c);
-  const R = 90, x0 = 50, base = 262, L = 2 * Math.PI * R, th = t * 2 * Math.PI;
+  const R = 90, x0 = 100, base = 262, L = 2 * Math.PI * R, th = t * 2 * Math.PI;
   const cx = x0 + t * L, cy = base - R;
   const mx = cx - R * Math.sin(th), my = cy + R * Math.cos(th);
   return (
@@ -33,10 +34,9 @@ export function PiRoll() {
         <svg viewBox="0 0 760 400" className="cv cv-roll" role="img" aria-label="A circle rolls out its distance around, next to three diameters">
           <line x1={x0} y1={base} x2={x0 + L + 40} y2={base} stroke="#cbd5e1" strokeWidth={4} />
           <line x1={x0} y1={base} x2={cx} y2={base} stroke="#b91c1c" strokeWidth={9} strokeLinecap="round" />
-          <circle cx={cx} cy={cy} r={R} fill="#fef3c7" stroke="#334155" strokeWidth={5} />
+          <g transform={`translate(${cx} ${cy}) rotate(${(th * 180) / Math.PI})`}><CircleThing id={o.id} r={R} /></g>
           <line x1={mx} y1={my} x2={2 * cx - mx} y2={2 * cy - my} stroke="var(--ca)" strokeWidth={5} />
           <circle cx={mx} cy={my} r={10} fill="#b91c1c" />
-          <text x={cx} y={cy + 12} textAnchor="middle" fontSize={44}>{o.emoji}</text>
           <text x={x0} y={34} className="cv-lab" fill="#b91c1c" style={{ fill: "#b91c1c" }}>{t >= 1 ? `Once round: ${o.c} cm` : "The red line is the way round"}</text>
           {rods && [0, 1, 2].map((i) => (
             <g key={i}>
@@ -52,8 +52,8 @@ export function PiRoll() {
       </div>
       <div>
         <div className="cb-label">What did we measure?</div>
-        <div className="cb-chips">{CIRCLES.map((c) => <button key={c.id} className={`cb-chip ${id === c.id ? "on" : ""}`} onClick={() => pick(c.id)}>{c.emoji} {c.name}</button>)}</div>
-        <p className="cb-big-line">{o.emoji} Across the middle (diameter): <b>{o.d} cm</b>. String once round: <b>{o.c} cm</b>.</p>
+        <div className="cb-chips">{CIRCLES.map((c) => <button key={c.id} className={`cb-chip ${id === c.id ? "on" : ""}`} onClick={() => pick(c.id)}><CircleIcon id={c.id} /> {c.name}</button>)}</div>
+        <p className="cb-big-line"><CircleIcon id={o.id} /> Across the middle (diameter): <b>{o.d} cm</b>. String once round: <b>{o.c} cm</b>.</p>
         <div className="row">
           <button className="cb-btn cb-primary" onClick={() => { setT(0); setRods(false); setPlay(true); }}>▶ Roll it out</button>
           <button className="cb-btn" onClick={() => { setT(1); setRods(true); setPlay(false); }}>Lay down 3 diameters</button>
@@ -65,7 +65,7 @@ export function PiRoll() {
         </Walk>
         <table className="cb-ratio">
           <thead><tr><th>Thing</th><th>Across</th><th>Round</th><th>Round ÷ across</th></tr></thead>
-          <tbody>{CIRCLES.filter((c) => seen.includes(c.id)).map((c) => <tr key={c.id}><td>{c.emoji}</td><td>{c.d}</td><td>{c.c}</td><td><b>{(c.c / c.d).toFixed(2)}</b></td></tr>)}</tbody>
+          <tbody>{CIRCLES.filter((c) => seen.includes(c.id)).map((c) => <tr key={c.id}><td><CircleIcon id={c.id} size="1.6em" /></td><td>{c.d}</td><td>{c.c}</td><td><b>{(c.c / c.d).toFixed(2)}</b></td></tr>)}</tbody>
         </table>
         <Why>
           <p>Big circle or tiny circle, the way round is always a bit more than 3 times the way across. That number is called <b>pi</b>, written π. It starts 3.14159… and the digits never stop and never repeat.</p>

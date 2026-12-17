@@ -1,6 +1,6 @@
 // Layout check for the classroom board: opens every activity and every lesson at smartboard,
-// laptop and iPad sizes, scrolls through each page, and fails if a picture covers any words, or
-// if a tap on any button, blank or input would land on something else.
+// laptop and iPad sizes, scrolls through each page, and fails if a picture covers any words, a
+// label is cut off at the edge of its picture, or if a tap on any button, blank or input would land on something else.
 //
 // Needs a Chrome and Playwright (not part of `npm test`, which runs where there is no browser):
 //   npm run build && node tools/check-board-layout.mjs [path/to/class/index.html]
@@ -30,6 +30,11 @@ function audit() {
       const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (x > 3 && y > 3) { out.push(`picture <${p.tagName.toLowerCase()} class="${p.getAttribute("class")}"> covers "${w.textContent.trim().slice(0, 40)}"`); break; }
     }
+  }
+  for (const t of document.querySelectorAll("svg text")) {
+    const svg = t.ownerSVGElement, a = t.getBoundingClientRect(), b = svg.getBoundingClientRect();
+    if (!t.textContent.trim() || !vis(a) || getComputedStyle(svg).overflow === "visible") continue;
+    if (a.top < b.top - 2 || a.bottom > b.bottom + 2 || a.left < b.left - 2 || a.right > b.right + 2) out.push(`label "${t.textContent.trim().slice(0, 20)}" is cut off at the edge of its picture`);
   }
   const taps = [...document.querySelectorAll("button, input, select, .cb-blank")].filter((e) => !e.disabled);
   for (const t of taps) {
@@ -74,4 +79,4 @@ for (const [w, h, name] of SIZES) {
 }
 await browser.close();
 if (problems.size) { console.log([...problems].join("\n")); console.log(`\n${problems.size} layout problems in ${pages} pages`); process.exit(1); }
-console.log(`board layout: ${pages} pages at ${SIZES.length} sizes, nothing covers text, every tap lands`);
+console.log(`board layout: ${pages} pages at ${SIZES.length} sizes, nothing covers text, no label is cut off, every tap lands`);

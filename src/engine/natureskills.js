@@ -84,7 +84,7 @@ function golden() {
 // Level 4: π: every circle goes round about 3 and a bit diameters.
 function piCircle() {
   const c = pick(CIRCLES);
-  return { text: `${c.emoji} A ${c.name.toLowerCase()} is ${c.d} cm across.\nEvery circle goes round about 3 and a bit diameters (π ≈ 3.14).`, answerType: "blanks", template: [{ pre: `3 diameters: 3 × ${c.d} = `, label: "?", post: " cm" }, { pre: "All the way round (nearest cm) ≈ ", label: "?", post: " cm" }], answer: [num(3 * c.d), num(c.c)], hint: `3 × ${c.d} is a bit short. Add a bit more: 0.14 × ${c.d} is about ${Math.round(0.14 * c.d * 10) / 10}.`, steps: [`3 × ${c.d} = ${3 * c.d}`, `0.14 × ${c.d} ≈ ${Math.round(0.14 * c.d * 10) / 10}`, `${3 * c.d} + ${Math.round(0.14 * c.d * 10) / 10} ≈ ${c.c} cm`], natureKind: "pi" };
+  return { visual: { kind: "circle", id: c.id }, showVisual: true, text: `A ${c.name.toLowerCase()} is ${c.d} cm across.\nEvery circle goes round about 3 and a bit diameters (π ≈ 3.14).`, answerType: "blanks", template: [{ pre: `3 diameters: 3 × ${c.d} = `, label: "?", post: " cm" }, { pre: "All the way round (nearest cm) ≈ ", label: "?", post: " cm" }], answer: [num(3 * c.d), num(c.c)], hint: `3 × ${c.d} is a bit short. Add a bit more: 0.14 × ${c.d} is about ${Math.round(0.14 * c.d * 10) / 10}.`, steps: [`3 × ${c.d} = ${3 * c.d}`, `0.14 × ${c.d} ≈ ${Math.round(0.14 * c.d * 10) / 10}`, `${3 * c.d} + ${Math.round(0.14 * c.d * 10) / 10} ≈ ${c.c} cm`], natureKind: "pi" };
 }
 
 // Level 5: the famous never-ending numbers, and decimals that repeat.

@@ -2,6 +2,7 @@
 import { PLACE, SQ } from "../engine/labskills.js";
 import { FibSpiral } from "../class/Nature.jsx";
 import { SpiralHead } from "../class/Spirals.jsx";
+import { CircleThing } from "../class/circles.jsx";
 import { SPIRAL_HEADS } from "../class/engine.js";
 import LAB_IMG from "nature-photos:lab";
 
@@ -10,6 +11,7 @@ export function LabVisual({ v, value, onChange, mode, placed, onRegion }) {
   if (v.kind === "arrows") return <ArrowRoad {...v} />;
   if (v.kind === "strings") return <Strings {...v} placed={placed || v.placed} onRegion={onRegion} />;
   if (v.kind === "fib") return <div className="lab-fib"><FibSpiral k={v.k} /></div>;
+  if (v.kind === "circle") return <div className="lab-fib"><svg viewBox="-110 -110 220 220" role="img" aria-label="A round thing to measure"><CircleThing id={v.id} r={100} /><line x1={-100} y1={0} x2={100} y2={0} stroke="#2563eb" strokeWidth={4} strokeDasharray="8 6" /></svg></div>;
   if (v.kind === "photo") return LAB_IMG[v.id] ? <figure className="lab-photo"><img src={LAB_IMG[v.id]} alt={v.title} draggable="false" /><figcaption>Photo: {v.credit}</figcaption></figure> : null;
   if (v.kind === "spirals") { const head = SPIRAL_HEADS.find((h) => h.id === v.head) || SPIRAL_HEADS[0]; return <div className="lab-fib"><SpiralHead head={head} aLit={v.other ? 0 : head.a} bLit={v.other ? head.b : 0} label={`${head.name} flower head with its spirals coloured`} /></div>; }
   return null;

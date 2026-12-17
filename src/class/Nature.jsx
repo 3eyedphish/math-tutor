@@ -137,9 +137,9 @@ function Golden() {
           <button className="cb-btn cb-primary" onClick={() => setN(Math.min(steps.length, n + 1))} disabled={n >= steps.length}>Next row ▸</button>
           <button className="cb-btn" onClick={() => setN(3)}>Start again</button>
         </div>
-        <svg viewBox="0 0 600 220" className="cv cv-bars" role="img" aria-label="The ratios close in on 1.618">
+        <svg viewBox="0 -44 600 264" className="cv cv-bars" role="img" aria-label="The ratios close in on 1.618">
           <line x1={0} y1={220 - (PHI / top) * 200} x2={600} y2={220 - (PHI / top) * 200} stroke="#b91c1c" strokeWidth={3} strokeDasharray="10 8" />
-          <text x={596} y={220 - (PHI / top) * 200 - 8} textAnchor="end" className="cv-lab" fill="#b91c1c">1.618…</text>
+          <text x={596} y={220 - (PHI / top) * 200 - 8} textAnchor="end" className="cv-lab" style={{ fill: "#b91c1c" }} paintOrder="stroke" stroke="#fff" strokeWidth={6}>1.618…</text>
           {shown.map((s, i) => <rect key={i} x={i * 50 + 6} y={220 - (s.ratio / top) * 200} width={38} height={(s.ratio / top) * 200} rx={6} fill={i % 2 ? "var(--cb)" : "var(--ca)"} />)}
         </svg>
       </div>

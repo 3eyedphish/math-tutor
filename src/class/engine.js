@@ -364,6 +364,7 @@ export function seeds(count, turnDeg, spread = 1) {
 // centimetre the way a class would read it off a tape measure.
 export const CIRCLES = [
   { id: "cookie", emoji: "🍪", name: "Cookie", d: 7 },
+  { id: "pie", emoji: "🥧", name: "Pie", d: 23 },
   { id: "plate", emoji: "🍽️", name: "Paper plate", d: 20 },
   { id: "clock", emoji: "🕰️", name: "Wall clock", d: 30 },
   { id: "pizza", emoji: "🍕", name: "Large pizza", d: 35 },

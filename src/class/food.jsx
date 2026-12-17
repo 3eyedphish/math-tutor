@@ -54,7 +54,7 @@ export function Pie({ kind = "pizza", slices = 8, colors, cut = 1, size = 220, l
 // A rectangular tray (sheet cake, brownies): rows × cols pieces. Shade whole columns
 // (`shadeCols`), the first `shadeCells` pieces, or tint by person with `colors`.
 export function Tray({ rows, cols, shadeCols = 0, shadeCells, colors, kind = "brownie", unit = 46, labels = true }) {
-  const s = unit, W = cols * s, H = rows * s, pad = labels ? 40 : 8;
+  const s = unit, W = cols * s, H = rows * s, pad = labels ? 56 : 8;
   const base = kind === "cake" ? "#fbcfe8" : kind === "corn" ? "#fde68a" : "#92400e";
   const cells = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
