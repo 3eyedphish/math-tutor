@@ -110,7 +110,8 @@ export default function SpellPanel({ state, persist, profileId }) {
         : <img key={i} src={p.url} alt={`spelling sheet page ${i + 1}`} />)}
     </div>
   );
-  const form = (
+  // Built only while an edit is open: the fields read edit.*, which is null on the list screen.
+  const form = edit && (
     <div className="sp-form">
       {check.length > 0 && <div className="sp-check">⚠️ Please double-check the spelling of: {check.map((w) => <b key={w}>{w}</b>).reduce((a, b) => [a, " ", b])}. The photo was hard to read there.</div>}
       <label className="field">List name<input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Unit 5" /></label>
