@@ -88,17 +88,33 @@ export function PiSqueeze() {
   const p = polygonPi(n);
   const pts = (a) => a.map(([x, y]) => `${x},${y}`).join(" ");
   const upto = POLY_SIDES.slice(0, POLY_SIDES.indexOf(n) + 1);
+  // Close-up around the middle of one inside edge, where the three lines are furthest apart:
+  // inside edge at r·cos(π/n), the circle at r, the outside corner at r/cos(π/n).
+  const spread = r / Math.cos(Math.PI / n) - r * Math.cos(Math.PI / n);
+  const zh = spread * 1.7, zoom = { h: zh, w: zh * 1.9, times: Math.round(430 / (zh * 1.9)) };
   return (
     <div className="cb-lesson-body cb-two">
-      <div className="cb-pic cb-pic-circle">
+      <div className="cb-pic cb-pic-circle cb-squeeze-pics">
         <svg viewBox="-215 -215 430 430" className="cv cv-poly" role="img" aria-label={`A circle between a ${n}-sided shape inside and one outside`}>
-          <polygon points={pts(outside)} fill="#ffedd5" stroke="var(--cb)" strokeWidth={4} strokeLinejoin="round" />
-          <circle cx={0} cy={0} r={r} fill="#fff" stroke="#334155" strokeWidth={4} />
-          <polygon points={pts(inside)} fill="#dbeafe" stroke="var(--ca)" strokeWidth={4} strokeLinejoin="round" />
+          <polygon points={pts(outside)} fill="#fed7aa" fillOpacity={0.45} stroke="var(--cb)" strokeWidth={2.5} strokeLinejoin="round" />
+          <circle cx={0} cy={0} r={r} fill="#fff" fillOpacity={0.6} stroke="#334155" strokeWidth={1.5} strokeDasharray="5 4" />
+          <polygon points={pts(inside)} fill="#bfdbfe" fillOpacity={0.35} stroke="var(--ca)" strokeWidth={2.5} strokeLinejoin="round" />
           {n <= 12 && inside.map(([x, y], i) => <line key={i} x1={0} y1={0} x2={x} y2={y} stroke="var(--ca)" strokeWidth={2} strokeDasharray="6 5" />)}
+          {inside.map(([x, y], i) => <circle key={`c${i}`} cx={x} cy={y} r={n > 48 ? 2.2 : 3.5} fill="var(--ca)" />)}
           <line x1={-r} y1={0} x2={r} y2={0} stroke="#b91c1c" strokeWidth={4} />
           <circle cx={0} cy={0} r={5} fill="#334155" />
+          <rect x={-zoom.w / 2 - 6} y={-r - zoom.h / 2 - 6} width={zoom.w + 12} height={zoom.h + 12} fill="none" stroke="#111827" strokeWidth={2} transform={`rotate(${180 / n})`} />
         </svg>
+        <figure className="cb-zoom">
+          <svg viewBox={`${-zoom.w / 2} ${-r - zoom.h / 2} ${zoom.w} ${zoom.h}`} className="cv cv-zoom" role="img" aria-label={`Close-up of one edge, zoomed in ${zoom.times} times`}>
+            <g transform={`rotate(${-180 / n})`}>
+              <polygon points={pts(outside)} fill="#fed7aa" stroke="var(--cb)" strokeWidth={4} vectorEffect="non-scaling-stroke" />
+              <circle cx={0} cy={0} r={r} fill="#fff" stroke="#334155" strokeWidth={3} strokeDasharray="10 7" vectorEffect="non-scaling-stroke" />
+              <polygon points={pts(inside)} fill="#bfdbfe" stroke="var(--ca)" strokeWidth={4} vectorEffect="non-scaling-stroke" />
+            </g>
+          </svg>
+          <figcaption>🔍 One edge, zoomed in <b>{zoom.times.toLocaleString("en-US")}×</b>: <span className="cv-b-t">outside</span>, circle, <span className="cv-a-t">inside</span>. More sides, tinier gaps.</figcaption>
+        </figure>
       </div>
       <div>
         <div className="cb-label">Sides on each shape</div>
